@@ -152,7 +152,7 @@ class AuditReportSemantics(unittest.TestCase):
         from validate_contracts import validate_path
         path = ROOT / "contracts/examples/invalid/audit-report-bad-created-at.json"
         with self.assertRaises(ValueError):
-            validate_path(path, expected_valid=False)
+            validate_path(path, expected_valid=True)
 
 
 if __name__ == "__main__":
