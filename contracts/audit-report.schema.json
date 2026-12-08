@@ -4,80 +4,267 @@
   "description": "Evidence-based, read-only audit decision. GEÇTİ is not merge authorization. requiresPatronDecision is a separate governance flag, not an AUDITOR decision value.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "auditId", "repository", "scope", "targetSha", "auditor", "independence", "decision", "requiresPatronDecision", "checks", "findings", "evidence", "limitations", "createdAt"],
+  "required": [
+    "schemaVersion",
+    "auditId",
+    "repository",
+    "scope",
+    "targetSha",
+    "auditor",
+    "independence",
+    "decision",
+    "requiresPatronDecision",
+    "checks",
+    "findings",
+    "evidence",
+    "limitations",
+    "createdAt"
+  ],
   "properties": {
-    "schemaVersion": {"const": 1},
-    "auditId": {"type": "string", "minLength": 3},
-    "repository": {"type": "string", "minLength": 3},
-    "scope": {"enum": ["pr", "snapshot", "install", "release"]},
-    "pullRequest": {"type": ["integer", "null"], "minimum": 1},
-    "targetSha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "schemaVersion": {
+      "const": 1
+    },
+    "auditId": {
+      "type": "string",
+      "minLength": 3
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 3
+    },
+    "scope": {
+      "enum": [
+        "pr",
+        "snapshot",
+        "install",
+        "release"
+      ]
+    },
+    "pullRequest": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "targetSha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
     "commits": {
-      "type": "object", "additionalProperties": false,
-      "required": ["baseSha", "headSha", "testedSha"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseSha",
+        "headSha",
+        "testedSha"
+      ],
       "properties": {
-        "baseSha": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
-        "headSha": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
-        "testedSha": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
-        "event": {"type": ["string", "null"]},
-        "runUrl": {"type": ["string", "null"], "format": "uri"}
+        "baseSha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "headSha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "testedSha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "event": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
       }
     },
     "auditor": {
-      "type": "object", "additionalProperties": false,
-      "required": ["agent", "sessionId"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "sessionId"
+      ],
       "properties": {
-        "agent": {"type": "string", "minLength": 1},
-        "sessionId": {"type": "string", "minLength": 1},
-        "modelFamily": {"type": ["string", "null"]}
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelFamily": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "independence": {
-      "type": "object", "additionalProperties": false,
-      "required": ["auditorContributedToChange", "sameSessionAsDev", "independent"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auditorContributedToChange",
+        "sameSessionAsDev",
+        "independent"
+      ],
       "properties": {
-        "auditorContributedToChange": {"type": "boolean"},
-        "sameSessionAsDev": {"type": "boolean"},
-        "independent": {"type": "boolean"}
+        "auditorContributedToChange": {
+          "type": "boolean"
+        },
+        "sameSessionAsDev": {
+          "type": "boolean"
+        },
+        "independent": {
+          "type": "boolean"
+        }
       }
     },
-    "decision": {"enum": ["GEÇTİ", "KALDI", "DOĞRULANAMADI", "ORTAM KISITI"]},
-    "requiresPatronDecision": {"type": "boolean"},
-    "patronDecisionReason": {"type": "string"},
+    "decision": {
+      "enum": [
+        "GEÇTİ",
+        "KALDI",
+        "DOĞRULANAMADI",
+        "ORTAM KISITI"
+      ]
+    },
+    "requiresPatronDecision": {
+      "type": "boolean"
+    },
+    "patronDecisionReason": {
+      "type": "string"
+    },
     "checks": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["id", "status", "evidence"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "evidence"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "status": {"enum": ["pass", "fail", "unknown", "not_applicable"]},
-          "evidence": {"type": "array", "items": {"type": "string"}},
-          "reason": {"type": "string"}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
         }
       }
     },
     "findings": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["id", "severity", "title", "summary", "blocksMerge"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "summary",
+          "blocksMerge"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
-          "title": {"type": "string", "minLength": 1},
-          "summary": {"type": "string", "minLength": 1},
-          "path": {"type": "string"},
-          "lineStart": {"type": "integer", "minimum": 1},
-          "lineEnd": {"type": "integer", "minimum": 1},
-          "blocksMerge": {"type": "boolean"},
-          "evidence": {"type": "array", "items": {"type": "string"}},
-          "recommendation": {"type": "string"}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string"
+          },
+          "lineStart": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lineEnd": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "blocksMerge": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recommendation": {
+            "type": "string"
+          }
         }
       }
     },
-    "evidence": {"type": "array", "items": {"type": "string"}},
-    "limitations": {"type": "array", "items": {"type": "string"}},
-    "createdAt": {"type": "string", "format": "date-time"}
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
   }
 }
