@@ -44,7 +44,7 @@
 - Pilot proje seçimi PATRON'a bırakıldı; standartta belirli tüketici depo adı veya proje şartı tutulmaz.
 
 ## Açık işler
-1. Bu AQC-iz temizliği commit'inden sonra PR HEAD için CI'ın tamamlanmasını ve gerçek loglarını incele.
+1. Bu proje-bağımsızlık temizliği commit'inden sonra PR HEAD için CI'ın tamamlanmasını ve gerçek loglarını incele.
 2. PR #1 kuruluş istisnası kapsamında katkı vermemiş bağımsız inceleyici bul; inceleme Base'de olmayan kuralları geriye dönük varsaymasın.
 3. Main için GitHub Ruleset/branch protection PATRON tarafından etkinleştirilsin: PR zorunlu, quality-gate required, force-push/deletion engeli.
 4. Ruleset etkinliğini API/ayar ekranından doğrula.
