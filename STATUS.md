@@ -21,6 +21,9 @@
 ## Doğrulama
 GitHub Actions koşumu bitmeden JSON Schema/semantik doğrulama, sözleşme testleri, zorunlu dosya/Markdown link kontrolü, Python compile ve gerçek CI GEÇTİ sayılmaz.
 
+## PR geçmişi ve inceleme kolaylığı
+İlk kurulum sırasında GitHub Contents API dosyaları tek tek commit'ledi. PR diff'i sabitlendikten sonra bu bootstrap geçmişi Base SHA'dan türetilen tek bir snapshot commit'te toplandı; dosya içerikleri ve Base→HEAD değişiklik ağacı korundu. Sonraki durum kaydı ayrı bir commit'tir. Böylece PR, çok sayıda mekanik dosya commit'i yerine iki anlamlı commit ile incelenebilir.
+
 ## PR #1 danışman incelemesinden sonra uygulanan düzeltmeler
 - Boş test/audit check listeleri, sahte GEÇTİ ve kanıtsız failure semantiği sıkılaştırıldı.
 - PATRON KARARI GEREKLİ, audit decision enum'undan ayrı requiresPatronDecision alanına taşındı.
