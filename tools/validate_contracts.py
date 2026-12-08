@@ -209,7 +209,10 @@ def validate_path(path: Path, expected_valid: bool = True) -> None:
     instance = load(path)
     errors = [error.message for error in validator.iter_errors(instance)]
     if not errors:
-        errors.extend(semantic_errors(kind, instance))
+        try:
+            errors.extend(semantic_errors(kind, instance))
+        except (ValueError, KeyError, TypeError) as exc:
+            errors.append(str(exc))
     is_valid = not errors
     if is_valid != expected_valid:
         expectation = "valid" if expected_valid else "invalid"
