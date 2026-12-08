@@ -6,13 +6,23 @@
 - Merge yetkisi PATRON'da kalır.
 - Solo PATRON düzeninde bağımsız insan reviewer varmış gibi sahte onay kurulmaz. Required approval 0 ise bağımsız AUDIT ihtiyacı ortadan kalkmaz.
 
+## Korumalı dosyalar — PATRON ön onayı zorunlu
+Aşağıdaki alanlar standart güvenlik sınırıdır:
+- core/**, contracts/**, tools/**
+- .github/workflows/**, .github/CODEOWNERS, .github/dependabot.yml, .github/pull_request_template.md
+- AGENTS.md, adapters/github/**
+- platforms/** içindeki rol/ajan yönergeleri
+- verification/** içindeki zorunlu kalite ve kabul testleri
+
+Bunlardan birini değiştiren her PR gerekçe, etki analizi, Base SHA diff incelemesi ve gerçek CI kanıtı sunar; PATRON'un açık ön onayı ve merge kararı gerekir. Mümkünse katkı vermemiş bağımsız AUDITOR inceler. CODEOWNERS yalnız sahiplik metadatasıdır; Ruleset olmadan tek başına koruma uygulamaz.
+
 ## Ruleset / branch protection hedefi
 PATRON, Settings içinden main için:
 - Require a pull request before merging.
-- Require status checks to pass; check adı `quality-gate`.
+- Require status checks to pass; check adı quality-gate.
 - Force push ve branch deletion engeli.
 - DEV/AI ajanları bypass listesine eklememe.
-- Code owner review yalnız bağımsız CODEOWNER gerçekten mevcutsa.
+- Solo modda bağımsız insan reviewer bulunmadığı için sahte required approval kurmama.
 - Admin bypass yalnız belgelenmiş acil durum.
 - Merge yöntemini sadeleştir; Squash önerilir.
 
@@ -28,7 +38,7 @@ Belge, ayarın gerçekten aktif olduğunu kanıtlamaz; ayar ekranı/API ayrıca 
 - Workflow değişikliği korumalı dosya değişikliğidir.
 
 ## Olay ve revision eşlemesi
-CORE, provider-neutral olay kategorileri kullanır. Bu GitHub adaptörü gerçek GitHub event adlarını şöyle eşler:
+CORE, provider-neutral olay kategorileri kullanır. GitHub adaptörü gerçek olayları şöyle eşler:
 - pull_request → change_request
 - push → branch_update
 - merge_group → merge_queue
@@ -36,4 +46,4 @@ CORE, provider-neutral olay kategorileri kullanır. Bu GitHub adaptörü gerçek
 
 Base SHA, PR HEAD SHA ve CI Tested SHA farklı anlamdadır. pull_request olayında Base/HEAD payload'dan, Tested SHA gerçek workflow run'ından alınır. push olayında PR Base/HEAD boş olabilir. merge_group için merge-queue test adayı ayrıca doğrulanır. workflow_dispatch tek başına PR kabul kanıtı değildir. github.sha her olayda PR HEAD değildir. PR HEAD değişirse eski CI/audit kanıtı geçersizdir.
 
-Public okuma, dış AI araçlarına write/admin yetkisi vermek anlamına gelmez. Bu deponun CI'si yalnız standardın kendi dosyalarını doğrular; tüketici projelerin E2E/production kalitesini kanıtlamaz.
+Public okuma, dış AI araçlarına write/admin yetkisi vermez. Bu deponun CI'si yalnız standardın kendi dosyalarını doğrular; tüketici projelerin E2E/production kalitesini kanıtlamaz.
