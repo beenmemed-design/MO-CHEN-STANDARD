@@ -31,7 +31,7 @@ Bu inceleme yalnızca yukarıdaki HEAD ve dosya içeriğine ilişkindir. Sonraki
 - Tek PR şablonu tutulmalı; aynı işi yapan ikinci generic PR özeti kaldırılmalı.
 - GitHub olay adları ve SHA eşleme ayrıntısı GitHub adaptöründe tutulmalı; CORE provider-neutral kalmalı.
 - CI/workflow, dependency manifest, test config, test scripti ve verify komutları değiştiğinde yeşil CI'a rağmen doğrudan diff incelemesi zorunlu olmalı (K2).
-- AQC gibi mevcut projeye girerken olmayan lint/types/unit komutları otomatik icat edilmemeli; Playwright testleri gerçek kapsamına göre E2E sayılmalı.
+- Mevcut bir projeye girerken olmayan lint/types/unit komutları otomatik icat edilmemeli; Playwright testleri gerçek kapsamına göre E2E sayılmalı.
 - Kuruluş promptu bir defalık olarak işaretlenmeli; günlük ajan talimatı sanılmamalı.
 - Main için PR ve required quality check içeren Ruleset/branch protection PATRON tarafından etkinleştirilmeli ve API/ayar üzerinden doğrulanmalı.
 
@@ -46,7 +46,7 @@ Bu incelemeden sonra ilgili branch'te şu çalışma yapıldı:
 - Claude PATRON EDITOR yönergesi eklendi.
 - PLANCI planının başına PATRON için sade özet/onay bölümü eklendi.
 - Duplicate generic PR summary kaldırıldı.
-- README depo haritası ve AQC pilot kuralları genişletildi.
+- README depo haritası ve pilot kuralları genişletildi.
 - GitHub event isimleri CORE'den adaptöre taşındı.
 
 ## Güncel CI kanıtı
@@ -62,12 +62,12 @@ Düzeltmelerden sonra `2625dafbbec5c14031894de8278523e2048a25c5` HEAD'i için Gi
 - Gerçek `test-summary.json` üretildi, sözleşmeye göre doğrulandı ve artifact olarak yüklendi
 - Son quality-gate enforcer: başarılı
 
-CI kanıtı, formal bağımsız AUDIT veya PATRON merge kararı yerine geçmez. Main branch protection/Ruleset ve AQC gerçek proje pilotu hâlâ ayrı doğrulama gerektirir.
+CI kanıtı, formal bağımsız AUDIT veya PATRON merge kararı yerine geçmez. Main branch protection/Ruleset ve gerçek proje pilotu hâlâ ayrı doğrulama gerektirir.
 
 ## Açık kalan işler
 
 1. Ayrı oturum/model tarafından formal salt-okunur AUDIT.
 2. Main için PATRON tarafından Ruleset/branch protection kurulması ve required check doğrulaması.
 3. 2.1.2 ve v0.2 kaynaklarının kayıpsız arşivlenmesi ve karşılaştırılması.
-4. AQC ve ikinci Python projesinde gerçek verify adapter pilotu.
+4. seçilecek ilk tüketici proje ve ikinci Python projesinde gerçek verify adapter pilotu.
 5. Bu PR'ın onayı/merge kararı yalnız PATRON'a aittir.
