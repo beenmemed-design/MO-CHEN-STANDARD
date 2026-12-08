@@ -118,5 +118,42 @@ class AuditReportSemantics(unittest.TestCase):
         self.assertTrue(semantic_errors("audit-report", data))
 
 
+    def test_pass_with_empty_top_level_or_check_evidence_is_rejected(self):
+        data = copy.deepcopy(self.sample)
+        data["evidence"] = []
+        self.assertTrue(semantic_errors("audit-report", data))
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["evidence"] = []
+        self.assertTrue(semantic_errors("audit-report", data))
+
+    def test_critical_finding_must_block_merge(self):
+        data = copy.deepcopy(self.sample)
+        data["findings"] = [{
+            "id": "F-CRIT", "severity": "critical", "title": "Critical issue",
+            "summary": "Critical findings cannot be non-blocking.", "blocksMerge": False
+        }]
+        self.assertTrue(semantic_errors("audit-report", data))
+
+    def test_release_audit_requires_revision_provenance(self):
+        data = copy.deepcopy(self.sample)
+        data["scope"] = "release"
+        data.pop("pullRequest", None)
+        data.pop("commits", None)
+        self.assertTrue(semantic_errors("audit-report", data))
+
+    def test_snapshot_audit_requires_head_and_tested_revision(self):
+        data = copy.deepcopy(self.sample)
+        data["scope"] = "snapshot"
+        data.pop("pullRequest", None)
+        data["commits"] = {"baseSha": None, "headSha": None, "testedSha": None}
+        self.assertTrue(semantic_errors("audit-report", data))
+
+    def test_invalid_timestamp_is_rejected_by_schema(self):
+        from validate_contracts import validate_path
+        path = ROOT / "contracts/examples/invalid/audit-report-bad-created-at.json"
+        with self.assertRaises(ValueError):
+            validate_path(path, expected_valid=False)
+
+
 if __name__ == "__main__":
     unittest.main()
