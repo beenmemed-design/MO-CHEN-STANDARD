@@ -8,6 +8,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -44,6 +45,14 @@ def parse_datetime(value: str, field: str) -> datetime:
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError(f"{field} must include a UTC offset")
     return parsed
+
+
+def valid_https_url(value: str) -> bool:
+    try:
+        parsed = urlsplit(value)
+        return parsed.scheme == "https" and bool(parsed.hostname) and not any(ch.isspace() for ch in value)
+    except ValueError:
+        return False
 
 
 def unique_check_ids(checks: list[dict[str, Any]]) -> list[str]:
@@ -121,14 +130,33 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 "independence.independent must match the contribution/session facts"
             )
 
-        if data["scope"] == "pr":
-            commits = data.get("commits") or {}
-            if not data.get("pullRequest"):
-                errors.append("PR audit requires pullRequest")
-            if not all(commits.get(key) for key in ("baseSha", "headSha", "testedSha")):
-                errors.append("PR audit requires Base SHA, PR HEAD SHA and CI Tested SHA")
-            elif data["targetSha"] not in {commits["headSha"], commits["testedSha"]}:
-                errors.append("PR targetSha must match the audited HEAD SHA or Tested SHA")
+        # Every audit scope is tied to an immutable source revision. PR audits
+        # additionally require the trusted base revision; snapshot/install/release
+        # may use null baseSha but must identify both target and tested revisions.
+        commits = data.get("commits") or {}
+        if not commits:
+            errors.append(f"{data['scope']} audit requires commit provenance")
+        else:
+            if not commits.get("headSha") or not commits.get("testedSha"):
+                errors.append(f"{data['scope']} audit requires headSha and testedSha")
+            if data["scope"] == "pr":
+                if not data.get("pullRequest"):
+                    errors.append("PR audit requires pullRequest")
+                if not commits.get("baseSha"):
+                    errors.append("PR audit requires Base SHA")
+            if commits.get("headSha") and commits.get("testedSha"):
+                if data["targetSha"] not in {commits["headSha"], commits["testedSha"]}:
+                    errors.append("targetSha must match the audited HEAD SHA or Tested SHA")
+            if commits.get("runUrl") is not None and not valid_https_url(commits["runUrl"]):
+                errors.append("commits.runUrl, when supplied, must be an absolute HTTPS URL")
+
+        created_at = parse_datetime(data["createdAt"], "createdAt")
+        if created_at.utcoffset() is None:
+            errors.append("createdAt must include a UTC offset")
+
+        for check in checks:
+            if check["status"] == "pass" and not check["evidence"]:
+                errors.append(f"passing check {check['id']} requires non-empty evidence")
 
         for finding in findings:
             start = finding.get("lineStart")
@@ -137,6 +165,8 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 errors.append(f"finding {finding['id']} must provide lineStart and lineEnd together")
             elif start is not None and end < start:
                 errors.append(f"finding {finding['id']} has lineEnd earlier than lineStart")
+            if finding["severity"] == "critical" and not finding["blocksMerge"]:
+                errors.append(f"critical finding {finding['id']} must set blocksMerge=true")
 
         requires_patron = data["requiresPatronDecision"]
         patron_reason = data.get("patronDecisionReason", "").strip()
@@ -152,6 +182,10 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 errors.append("GEÇTİ requires at least one pass check")
             if any(check["status"] in {"fail", "unknown"} for check in checks):
                 errors.append("GEÇTİ requires every applicable check to pass")
+            if any(check["status"] == "not_applicable" for check in checks):
+                errors.append("GEÇTİ cannot contain not_applicable checks; exclude them from the audit scope")
+            if not data["evidence"]:
+                errors.append("GEÇTİ requires non-empty top-level evidence")
             if any(finding["blocksMerge"] for finding in findings):
                 errors.append("GEÇTİ is forbidden while a merge-blocking finding exists")
 
