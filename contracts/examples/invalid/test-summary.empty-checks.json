@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "run": {
+    "repository": "example/project",
+    "workflow": "CI",
+    "runId": "bad-empty-checks",
+    "event": "change_request",
+    "attempt": 1,
+    "startedAt": "2026-12-08T10:00:00Z",
+    "completedAt": "2026-12-08T10:00:12Z"
+  },
+  "commits": {
+    "baseSha": "1111111111111111111111111111111111111111",
+    "headSha": "2222222222222222222222222222222222222222",
+    "testedSha": "3333333333333333333333333333333333333333"
+  },
+  "tests": {
+    "discovered": 2,
+    "passed": 2,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "interrupted": 0,
+    "didNotRun": 0,
+    "retryAttempts": 0,
+    "expectedFailures": 0
+  },
+  "checks": [],
+  "outcome": "success",
+  "artifacts": []
+}

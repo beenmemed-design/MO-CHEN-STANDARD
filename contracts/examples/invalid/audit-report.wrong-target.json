@@ -1,0 +1,10 @@
+{
+ "schemaVersion":1,"auditId":"AUDIT-WRONG-TARGET","repository":"example/project","scope":"pr","pullRequest":1,
+ "targetSha":"4444444444444444444444444444444444444444",
+ "commits":{"baseSha":"1111111111111111111111111111111111111111","headSha":"2222222222222222222222222222222222222222","testedSha":"3333333333333333333333333333333333333333"},
+ "auditor":{"agent":"Independent Auditor","sessionId":"session-2","modelFamily":"independent"},
+ "independence":{"auditorContributedToChange":false,"sameSessionAsDev":false,"independent":true},
+ "decision":"DOĞRULANAMADI","requiresPatronDecision":false,
+ "checks":[{"id":"sha","status":"unknown","evidence":[]}],
+ "findings":[],"evidence":[],"limitations":["The SHA relationship was not proven."],"createdAt":"2026-12-08T10:15:00Z"
+}

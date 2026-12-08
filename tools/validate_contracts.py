@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Validate MO CHEN JSON contracts, semantic invariants and generated evidence."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTRACTS = ROOT / "contracts"
+SCHEMAS = {
+    "test-summary": CONTRACTS / "test-summary.schema.json",
+    "audit-report": CONTRACTS / "audit-report.schema.json",
+}
+
+
+def load(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read valid UTF-8 JSON at {path}: {exc}") from exc
+
+
+def kind_from_path(path: Path) -> str:
+    kind = next((name for name in SCHEMAS if path.name.startswith(name)), None)
+    if kind is None:
+        raise ValueError(
+            f"Cannot infer contract type from {path.name!r}; filename must start with "
+            f"{', '.join(SCHEMAS)}"
+        )
+    return kind
+
+
+def parse_datetime(value: str, field: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be an ISO-8601 date-time") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a UTC offset")
+    return parsed
+
+
+def unique_check_ids(checks: list[dict[str, Any]]) -> list[str]:
+    ids = [check["id"] for check in checks]
+    return ["check IDs must be unique"] if len(ids) != len(set(ids)) else []
+
+
+def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+
+    if kind == "test-summary":
+        tests = data["tests"]
+        checks = data["checks"]
+        categories = sum(
+            tests[key] for key in ("passed", "failed", "flaky", "skipped", "interrupted")
+        )
+        if tests["discovered"] != categories:
+            errors.append(
+                "tests.discovered must equal the sum of unique outcome categories "
+                "(passed + failed + flaky + skipped + interrupted)"
+            )
+        if tests["didNotRun"] > tests["interrupted"]:
+            errors.append("tests.didNotRun is a subset of tests.interrupted")
+        if tests["expectedFailures"] > tests["failed"]:
+            errors.append("tests.expectedFailures is a subset of tests.failed")
+        errors.extend(unique_check_ids(checks))
+        if not any(check["required"] for check in checks):
+            errors.append("at least one check must be marked required")
+
+        started = parse_datetime(data["run"]["startedAt"], "run.startedAt")
+        completed = parse_datetime(data["run"]["completedAt"], "run.completedAt")
+        if started > completed:
+            errors.append("run.startedAt must be earlier than or equal to run.completedAt")
+
+        if data["run"]["event"] == "change_request":
+            commits = data["commits"]
+            if not commits["baseSha"] or not commits["headSha"]:
+                errors.append("pull_request summaries require baseSha and headSha")
+
+        if data["outcome"] == "success":
+            if tests["passed"] < 1:
+                errors.append("success requires at least one passed test; zero tests/all skipped is not success")
+            for key in ("failed", "flaky", "interrupted", "didNotRun", "expectedFailures"):
+                if tests[key] != 0:
+                    errors.append(f"success requires tests.{key} == 0")
+            for check in checks:
+                if check["required"] and check["status"] != "success":
+                    errors.append(f"required check {check['id']} is {check['status']}, not success")
+
+        elif data["outcome"] == "failure":
+            failed_test = any(
+                tests[key] > 0 for key in ("failed", "flaky", "interrupted", "expectedFailures")
+            )
+            failed_check = any(
+                check["required"] and check["status"] in {"failure", "cancelled"}
+                for check in checks
+            )
+            if not (failed_test or failed_check):
+                errors.append(
+                    "failure outcome requires a failed test or a failed/cancelled required check"
+                )
+
+    elif kind == "audit-report":
+        independence = data["independence"]
+        checks = data["checks"]
+        findings = data["findings"]
+        actually_independent = (
+            not independence["auditorContributedToChange"]
+            and not independence["sameSessionAsDev"]
+        )
+        errors.extend(unique_check_ids(checks))
+
+        if independence["independent"] != actually_independent:
+            errors.append(
+                "independence.independent must match the contribution/session facts"
+            )
+
+        if data["scope"] == "pr":
+            commits = data.get("commits") or {}
+            if not data.get("pullRequest"):
+                errors.append("PR audit requires pullRequest")
+            if not all(commits.get(key) for key in ("baseSha", "headSha", "testedSha")):
+                errors.append("PR audit requires Base SHA, PR HEAD SHA and CI Tested SHA")
+            elif data["targetSha"] not in {commits["headSha"], commits["testedSha"]}:
+                errors.append("PR targetSha must match the audited HEAD SHA or Tested SHA")
+
+        for finding in findings:
+            start = finding.get("lineStart")
+            end = finding.get("lineEnd")
+            if (start is None) != (end is None):
+                errors.append(f"finding {finding['id']} must provide lineStart and lineEnd together")
+            elif start is not None and end < start:
+                errors.append(f"finding {finding['id']} has lineEnd earlier than lineStart")
+
+        requires_patron = data["requiresPatronDecision"]
+        patron_reason = data.get("patronDecisionReason", "").strip()
+        if requires_patron and not patron_reason:
+            errors.append("requiresPatronDecision=true requires patronDecisionReason")
+
+        if data["decision"] == "GEÇTİ":
+            if not actually_independent:
+                errors.append("GEÇTİ is forbidden for a non-independent auditor")
+            if requires_patron:
+                errors.append("GEÇTİ is forbidden while a PATRON decision is pending")
+            if not any(check["status"] == "pass" for check in checks):
+                errors.append("GEÇTİ requires at least one pass check")
+            if any(check["status"] in {"fail", "unknown"} for check in checks):
+                errors.append("GEÇTİ requires every applicable check to pass")
+            if any(finding["blocksMerge"] for finding in findings):
+                errors.append("GEÇTİ is forbidden while a merge-blocking finding exists")
+
+        elif data["decision"] == "KALDI":
+            failed_check = any(check["status"] == "fail" for check in checks)
+            blocker = any(finding["blocksMerge"] for finding in findings)
+            if not (failed_check or blocker):
+                errors.append("KALDI requires a failed check or merge-blocking finding")
+
+    else:
+        errors.append(f"unknown contract kind: {kind}")
+
+    return errors
+
+
+def validate_path(path: Path, expected_valid: bool = True) -> None:
+    kind = kind_from_path(path)
+    schema = load(SCHEMAS[kind])
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    instance = load(path)
+    errors = [error.message for error in validator.iter_errors(instance)]
+    if not errors:
+        errors.extend(semantic_errors(kind, instance))
+    is_valid = not errors
+    if is_valid != expected_valid:
+        expectation = "valid" if expected_valid else "invalid"
+        actual = "valid" if is_valid else "invalid"
+        raise ValueError(
+            f"{path}: expected {expectation}, got {actual}: {'; '.join(errors)}"
+        )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--file",
+        action="append",
+        default=[],
+        help="Also validate a generated report; filename must start with test-summary or audit-report.",
+    )
+    args = parser.parse_args()
+
+    examples = CONTRACTS / "examples"
+    valid_files = sorted((examples / "valid").glob("*.json"))
+    invalid_files = sorted((examples / "invalid").glob("*.json"))
+    if not valid_files or not invalid_files:
+        print(
+            "ERROR: both contracts/examples/valid and contracts/examples/invalid need fixtures",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        for path in valid_files:
+            validate_path(path, expected_valid=True)
+        for path in invalid_files:
+            validate_path(path, expected_valid=False)
+        for raw_path in args.file:
+            validate_path(Path(raw_path).resolve(), expected_valid=True)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"CONTRACT VALIDATION FAILED: {exc}", file=sys.stderr)
+        return 1
+
+    print(
+        f"CONTRACT VALIDATION PASSED: {len(valid_files)} valid and "
+        f"{len(invalid_files)} invalid fixtures; {len(args.file)} generated report(s)."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
