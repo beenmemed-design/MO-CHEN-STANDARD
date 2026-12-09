@@ -8,7 +8,7 @@
 
 ## Korumalı dosyalar — PATRON ön onayı zorunlu
 Aşağıdaki alanlar standart güvenlik sınırıdır:
-- core/**, contracts/**, tools/**
+- core/**, contracts/**, tools/**, tests/**, pyproject.toml
 - .github/workflows/**, .github/CODEOWNERS, .github/dependabot.yml, .github/pull_request_template.md
 - AGENTS.md, adapters/github/**
 - platforms/** içindeki rol/ajan yönergeleri

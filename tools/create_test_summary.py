@@ -43,34 +43,38 @@ def load_event(environ: dict[str, str] | None = None) -> dict[str, Any]:
     environ = environ or os.environ
     path = environ.get("GITHUB_EVENT_PATH")
     if not path:
-        return {}
+        raise ValueError("GITHUB_EVENT_PATH is missing")
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        print(f"ERROR: could not read GitHub event payload: {exc}", file=sys.stderr)
-        return {}
+        raise ValueError(f"could not read GitHub event payload: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("GitHub event payload must be a JSON object")
+    return data
 
 
 def load_tests(path: Path = UNIT_RESULTS) -> dict[str, Any]:
-    empty: dict[str, Any] = {
-        "discovered": 0, "passed": 0, "failed": 0, "flaky": 0, "skipped": 0,
-        "skippedDetails": [], "interrupted": 0, "didNotRun": 0,
-        "retryAttempts": 0, "expectedFailures": 0,
-    }
+    fields = (
+        "discovered", "passed", "failed", "flaky", "skipped", "interrupted",
+        "didNotRun", "retryAttempts", "expectedFailures",
+    )
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        for key in empty:
-            if key == "skippedDetails":
-                value = data.get(key, [])
-                if not isinstance(value, list):
-                    raise ValueError("skippedDetails must be an array")
-                empty[key] = value
-            else:
-                empty[key] = int(data[key])
-        return empty
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
-        return empty
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read unit-test results from {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("unit-test results must be a JSON object")
+    result: dict[str, Any] = {}
+    for key in fields:
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"unit-test results field {key} must be a non-negative integer")
+        result[key] = value
+    details = data.get("skippedDetails")
+    if not isinstance(details, list) or len(details) != result["skipped"]:
+        raise ValueError("unit-test results skippedDetails must match the skipped count")
+    result["skippedDetails"] = details
+    return result
 
 
 def build_summary(
@@ -88,11 +92,17 @@ def build_summary(
         "workflow_dispatch": "manual",
     }
     pull_request = payload.get("pull_request") or {}
-    merge_group = payload if event_name == "merge_group" else {}
+    merge_group = payload.get("merge_group") or {}
     base = pull_request.get("base") or {}
     head = pull_request.get("head") or {}
-    base_sha = base.get("sha") if event_name == "pull_request" else merge_group.get("base_sha")
-    head_sha = head.get("sha") if event_name == "pull_request" else merge_group.get("head_sha")
+    if event_name == "pull_request":
+        base_sha, head_sha = base.get("sha"), head.get("sha")
+    elif event_name == "push":
+        base_sha, head_sha = payload.get("before"), payload.get("after")
+    elif event_name == "merge_group":
+        base_sha, head_sha = merge_group.get("base_sha"), merge_group.get("head_sha")
+    else:
+        base_sha, head_sha = None, None
     checks = [
         {"id": check_id, "required": True, "status": step_status(check_id, environ)}
         for check_id in CHECK_IDS
@@ -137,10 +147,10 @@ def build_summary(
 
 def main() -> int:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "other")
-    payload = load_event()
-    tests = load_tests()
     tested_sha = os.environ.get("GITHUB_SHA", "")
     try:
+        payload = load_event()
+        tests = load_tests()
         parents = commit_parents(tested_sha, ROOT)
         summary = build_summary(event_name, payload, tests, dict(os.environ), parents)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:

@@ -1,2 +1,5 @@
 # Ownership metadata only; it does not enforce review by itself.
 * @beenmemed-design
+
+tests/** @beenmemed-design
+pyproject.toml @beenmemed-design

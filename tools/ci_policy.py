@@ -52,6 +52,8 @@ def load_base_skip_policy(base_sha: str | None, repo_root: Path) -> dict[str, An
     """Load skip permissions from the trusted Base commit, not the PR working tree."""
     if not base_sha:
         return dict(EMPTY_POLICY)
+    if not isinstance(base_sha, str) or not _SHA_PATTERN.fullmatch(base_sha):
+        raise ValueError("trusted Base SHA must be a full 40- or 64-character Git object ID")
     commit_check = subprocess.run(
         ["git", "cat-file", "-e", f"{base_sha}^{{commit}}"],
         cwd=repo_root,

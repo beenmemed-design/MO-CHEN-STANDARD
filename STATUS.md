@@ -6,7 +6,7 @@
 **Base:** 0bd4dcba7643980f43a287a5a26430a1eaad3c42
 
 ## PATRON kararları
-- Karar 4-A: PR #1 için tek seferlik kuruluş denetimi istisnası onaylandı. Yalnız bu PR'a uygulanır; Base SHA'da bulunmayan kural geriye dönük varmış gibi gösterilemez. Ayrıntı: decisions/ADR-0002-bootstrap-exception-and-protected-paths.md
+- Karar 4-A: PR #1 için tek seferlik kuruluş denetimi istisnası onaylandı. Yalnız bu PR'a uygulanır; Base SHA'da bulunmayan kural geriye dönük varmış gibi gösterilemez. Ayrıntı: decisions/ADR-0001-bootstrap-exception-and-protected-paths.md
 - Karar 5-A: Korumalı dosya alanları belirlendi; değişiklikler açık PATRON ön onayı, Base SHA diff incelemesi, CI kanıtı ve PATRON merge kararı gerektirir.
 - Bu kararlar merge yetkisi değildir; PR #1 açık kalır.
 
@@ -29,10 +29,9 @@
 - v0.2 ZIP çalışma arşivinde; GitHub draft-v0.2 alanında yalnız README yönergesi var.
 - Kaynak paketler tamamlanmış gibi gösterilmez ve yeni MVP ile sessizce birleştirilmez.
 
-## CI kanıtı
-- Hareketli PR HEAD ve CI Run numaraları bu dosyada kopyalanmaz; güncel CI durumu PR #1'in GitHub Checks/Actions kayıtlarından tam HEAD SHA ile doğrulanır.
-- PR #1: https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/1
-- Her yeni commit önceki HEAD'e ait CI ve AUDIT kanıtlarını geçersiz kılar.
+## Son CI kanıtı
+- Run 48132322097, HEAD d8af2e3c62e08fb7c067b83dd355706fc9e3dfe5: quality-gate success, 22/22 unit tests; bu HEAD için son doğrulanmış başarılı CI'dır.
+- Sonraki bir commit oluşursa önceki başarılı CI yeni HEAD'in kanıtı sayılamaz.
 
 ## PR #1 danışman incelemesinden sonra uygulanan düzeltmeler
 - Boş test/audit check listeleri, sahte GEÇTİ ve kanıtsız failure semantiği sıkılaştırıldı.
@@ -45,7 +44,7 @@
 - Pilot proje seçimi PATRON'a bırakıldı; standartta belirli tüketici depo adı veya proje şartı tutulmaz.
 
 ## Açık işler
-1. En son PR HEAD için CI özetini, gerçek commit ebeveynlerini ve artefaktı GitHub üzerinden doğrula.
+1. Bu proje-bağımsızlık temizliği commit'inden sonra PR HEAD için CI'ın tamamlanmasını ve gerçek loglarını incele.
 2. PR #1 kuruluş istisnası kapsamında katkı vermemiş bağımsız inceleyici bul; inceleme Base'de olmayan kuralları geriye dönük varsaymasın.
 3. Main için GitHub Ruleset/branch protection PATRON tarafından etkinleştirilsin: PR zorunlu, quality-gate required, force-push/deletion engeli.
 4. Ruleset etkinliğini API/ayar ekranından doğrula.

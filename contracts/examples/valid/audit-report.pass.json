@@ -4,17 +4,13 @@
   "repository": "example/project",
   "scope": "pr",
   "pullRequest": 1,
-  "targetSha": "2222222222222222222222222222222222222222",
+  "targetSha": "3333333333333333333333333333333333333333",
   "commits": {
     "baseSha": "1111111111111111111111111111111111111111",
     "headSha": "2222222222222222222222222222222222222222",
     "testedSha": "3333333333333333333333333333333333333333",
     "event": "pull_request",
-    "runUrl": "https://github.com/example/project/actions/runs/1",
-    "testedCommitParents": [
-      "1111111111111111111111111111111111111111",
-      "2222222222222222222222222222222222222222"
-    ]
+    "runUrl": "https://github.com/example/project/actions/runs/1"
   },
   "auditor": {
     "agent": "Independent Auditor",

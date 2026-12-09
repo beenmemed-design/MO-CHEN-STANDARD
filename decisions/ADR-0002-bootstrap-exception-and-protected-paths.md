@@ -22,6 +22,8 @@ PATRON, yalnız bu ilk kuruluş PR'ı için şu sınırlarla istisna verir:
 - core/**
 - contracts/**
 - tools/**
+- tests/**
+- pyproject.toml
 - .github/workflows/**
 - .github/CODEOWNERS
 - .github/dependabot.yml

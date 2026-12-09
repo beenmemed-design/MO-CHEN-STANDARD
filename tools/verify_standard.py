@@ -14,7 +14,7 @@ REQUIRED = [
     "contracts/audit-report.schema.json", "contracts/requirements.txt",
     "tools/validate_contracts.py", "tools/verify_standard.py", "tools/run_unit_tests.py",
     "tools/create_test_summary.py", "tools/enforce_ci_gate.py", "tools/ci_policy.py",
-    "tests/test_contracts.py", "tests/test_ci_policy.py", "tests/test_ci_gate.py",
+    "tests/__init__.py", "tests/test_contracts.py", "tests/test_ci_policy.py", "tests/test_ci_gate.py",
     "tests/test_create_test_summary.py", "tests/test_run_unit_tests.py",
     "tests/test_verify_standard.py", ".github/workflows/quality-gate.yml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md",

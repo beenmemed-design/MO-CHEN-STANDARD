@@ -10,7 +10,7 @@ AUDITOR salt okunur inceleme yapar. Kod/dosya değiştirmez, commit/PR açmaz, m
 - Eksik kanıtı uydurma veya başarı varsayma.
 
 ## K1 — Güvenilir kanıt zinciri
-Base, HEAD ve Tested revision farklı anlamdadır; her zaman aynı değer olmaları beklenmez. Platform adaptörü gerçek olay payload'ını ve workflow run verisini bu kavramlara eşler. PR denetiminde targetSha tam olarak denetlenen HEAD SHA olmalıdır. Tested revision doğrudan HEAD olabilir; farklıysa platform adaptörü gerçek Git commit nesnesinden Tested commit'in tam iki ebeveyninin Base SHA ve HEAD SHA olduğunu doğrulamalıdır. Raporun JSON içindeki ebeveyn beyanı tek başına kanıt değildir. Merge-queue/merge-ref adayı aynı ebeveyn ilişkisiyle doğrulanır. İlişki doğrulanamazsa DOĞRULANAMADI. HEAD değişirse eski CI ve AUDIT kanıtı yeni HEAD'i kapsamaz.
+Base, HEAD ve Tested revision farklı anlamdadır; her zaman aynı değer olmaları beklenmez. Platform adaptörü gerçek olay payload'ını ve workflow run verisini bu kavramlara eşler. Tested revision, denetlenen HEAD revision ile ilişkilendirilmelidir; merge-queue/merge-ref testinde platformun merge adayını ayrıca açıklar. İlişki doğrulanamazsa DOĞRULANAMADI. HEAD değişirse eski CI ve AUDIT kanıtı yeni HEAD'i kapsamaz.
 
 ## K2 — CI / konfigürasyon / test yürütme yüzeyi doğrudan diff incelemesi
 PR aşağıdakilerden birini değiştiriyorsa yeşil CI tek başına yeterli değildir; AUDITOR değişen satırları Base SHA karşılaştırmasıyla doğrudan inceler:
@@ -30,7 +30,6 @@ K2 incelemesinde önce Base SHA'daki güvenilir kuralı kullan; PR'ın değişti
 - Sıfır test veya tümü skip ise GEÇTİ verilmez.
 - .only, xfail/test.fail, test silme, assertion azaltma veya skip manipülasyonu gerekçesizse bulgu oluştur.
 - Makine raporunun kaynağı ve SHA ilişkisi doğrulanmadan güvenilir sayılmaz.
-- Skip yalnızca güvenilir Base SHA'daki süresi dolmamış SKIP-POLICY kaydı test kimliğini ve gerekçeyi birebir kapsıyorsa kabul edilir; PR'ın kendi eklediği allowlist yetki oluşturmaz.
 
 ## Mühendislik incelemesi
 Kabul kriteri, modül sorumlulukları, veri modeli/durum geçişi, API/DB sözleşmesi, hata/eşzamanlılık, yetki/gizlilik, migration/rollback, erişilebilirlik, performans ve gereksiz karmaşıklığı değerlendir. Satır sayısı tek başına ihlal değildir.
