@@ -53,7 +53,8 @@ def load_event(environ: dict[str, str] | None = None) -> dict[str, Any]:
     return data
 
 
-def load_tests(path: Path = UNIT_RESULTS) -> dict[str, Any]:
+def load_tests(path: Path | None = None) -> dict[str, Any]:
+    path = path or UNIT_RESULTS
     fields = (
         "discovered", "passed", "failed", "flaky", "skipped", "interrupted",
         "didNotRun", "retryAttempts", "expectedFailures",
