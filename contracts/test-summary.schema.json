@@ -4,70 +4,252 @@
   "description": "A machine-produced summary of one verification run. Test outcome counts refer to unique discovered tests; retries are reported separately.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "run", "commits", "tests", "checks", "outcome"],
+  "required": [
+    "schemaVersion",
+    "run",
+    "commits",
+    "tests",
+    "checks",
+    "outcome"
+  ],
   "properties": {
-    "schemaVersion": {"const": 1},
+    "schemaVersion": {
+      "const": 1
+    },
     "run": {
-      "type": "object", "additionalProperties": false,
-      "required": ["repository", "workflow", "runId", "event", "attempt", "startedAt", "completedAt"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "workflow",
+        "runId",
+        "event",
+        "attempt",
+        "startedAt",
+        "completedAt"
+      ],
       "properties": {
-        "repository": {"type": "string", "minLength": 3},
-        "workflow": {"type": "string", "minLength": 1},
-        "runId": {"type": ["string", "integer"], "minLength": 1},
-        "event": {"enum": ["change_request", "branch_update", "merge_queue", "manual", "local", "other"]},
-        "attempt": {"type": "integer", "minimum": 1},
-        "startedAt": {"type": "string", "format": "date-time"},
-        "completedAt": {"type": "string", "format": "date-time"}
-      }
-    },
-    "commits": {
-      "type": "object", "additionalProperties": false,
-      "required": ["baseSha", "headSha", "testedSha"],
-      "properties": {
-        "baseSha": {"type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
-        "headSha": {"type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
-        "testedSha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}
-      }
-    },
-    "tests": {
-      "type": "object", "additionalProperties": false,
-      "required": ["discovered", "passed", "failed", "flaky", "skipped", "interrupted", "didNotRun", "retryAttempts", "expectedFailures"],
-      "properties": {
-        "discovered": {"type": "integer", "minimum": 0},
-        "passed": {"type": "integer", "minimum": 0},
-        "failed": {"type": "integer", "minimum": 0},
-        "flaky": {"type": "integer", "minimum": 0},
-        "skipped": {"type": "integer", "minimum": 0},
-        "interrupted": {"type": "integer", "minimum": 0},
-        "didNotRun": {"type": "integer", "minimum": 0},
-        "retryAttempts": {"type": "integer", "minimum": 0},
-        "expectedFailures": {"type": "integer", "minimum": 0}
-      }
-    },
-    "checks": {
-      "type": "array", "minItems": 1,
-      "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["id", "required", "status"],
-        "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "required": {"type": "boolean"},
-          "status": {"enum": ["success", "failure", "cancelled", "skipped", "not_run", "unknown"]},
-          "reason": {"type": "string"},
-          "url": {"type": "string", "format": "uri"}
+        "repository": {
+          "type": "string",
+          "minLength": 3
+        },
+        "workflow": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "minLength": 1
+        },
+        "event": {
+          "enum": [
+            "change_request",
+            "branch_update",
+            "merge_queue",
+            "manual",
+            "local",
+            "other"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
-    "outcome": {"enum": ["success", "failure", "unknown"]},
+    "commits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseSha",
+        "headSha",
+        "testedSha",
+        "testedCommitParents"
+      ],
+      "properties": {
+        "baseSha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "headSha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "testedSha": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "testedCommitParents": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovered",
+        "passed",
+        "failed",
+        "flaky",
+        "skipped",
+        "interrupted",
+        "didNotRun",
+        "retryAttempts",
+        "expectedFailures",
+        "skippedDetails"
+      ],
+      "properties": {
+        "discovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flaky": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interrupted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "didNotRun": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retryAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectedFailures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedDetails": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "required",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped",
+              "not_run",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "failure",
+        "unknown"
+      ]
+    },
     "artifacts": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["name", "uri", "sha256"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "uri",
+          "sha256"
+        ],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
-          "uri": {"type": "string", "minLength": 1},
-          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uri": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       }
     }
