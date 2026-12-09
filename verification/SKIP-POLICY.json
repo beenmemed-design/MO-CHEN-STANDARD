@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "description": "Skip exceptions are read from the trusted PR Base SHA. An entry added or changed in the PR under review cannot authorize its own skipped tests.",
+  "allowedSkips": []
+}

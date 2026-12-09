@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import create_test_summary as creator  # noqa: E402
-from create_test_summary import build_summary, load_tests  # noqa: E402
+from create_test_summary import build_summary, load_tests as load_unit_test_results  # noqa: E402
 
 BASE = "1" * 40
 HEAD = "2" * 40
@@ -86,20 +86,20 @@ class CreateTestSummaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "unit-test-results.json"
             path.write_text(json.dumps(self.tests), encoding="utf-8")
-            self.assertEqual(self.tests, load_tests(path))
+            self.assertEqual(self.tests, load_unit_test_results(path))
 
     def test_load_tests_fails_instead_of_fabricating_zero_counts(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "missing.json"
             with self.assertRaises(ValueError):
-                load_tests(path)
+                load_unit_test_results(path)
 
     def test_load_tests_rejects_invalid_json(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bad.json"
             path.write_text("{invalid", encoding="utf-8")
             with self.assertRaises(ValueError):
-                load_tests(path)
+                load_unit_test_results(path)
 
     def test_load_tests_rejects_skip_detail_count_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -107,7 +107,7 @@ class CreateTestSummaryTests(unittest.TestCase):
             bad = dict(self.tests, skipped=1)
             path.write_text(json.dumps(bad), encoding="utf-8")
             with self.assertRaises(ValueError):
-                load_tests(path)
+                load_unit_test_results(path)
 
     def test_main_writes_summary_from_event_and_real_git_parent_reader(self):
         with tempfile.TemporaryDirectory() as directory:
