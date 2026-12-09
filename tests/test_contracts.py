@@ -62,6 +62,19 @@ class TestSummarySemantics(unittest.TestCase):
         data["checks"].append(copy.deepcopy(data["checks"][0]))
         self.assertTrue(semantic_errors("test-summary", data))
 
+    def test_unrelated_tested_sha_is_rejected(self):
+        data = copy.deepcopy(self.sample)
+        data["commits"]["testedCommitParents"] = ["9" * 40, "8" * 40]
+        self.assertTrue(semantic_errors("test-summary", data))
+
+    def test_skip_details_must_match_skip_count(self):
+        data = copy.deepcopy(self.sample)
+        data["tests"]["skipped"] = 1
+        self.assertTrue(semantic_errors("test-summary", data))
+        data["tests"]["skippedDetails"] = [{"id": "suite.Test.test_x", "reason": "reason"}]
+        data["tests"]["discovered"] += 1
+        self.assertEqual([], semantic_errors("test-summary", data))
+
 
 class AuditReportSemantics(unittest.TestCase):
     def setUp(self):
@@ -92,17 +105,23 @@ class AuditReportSemantics(unittest.TestCase):
         }]
         self.assertTrue(semantic_errors("audit-report", data))
 
-    def test_target_sha_must_match_pr_head_or_tested_sha(self):
+    def test_target_sha_must_match_exact_pr_head(self):
         data = copy.deepcopy(self.sample)
         data["targetSha"] = "4444444444444444444444444444444444444444"
         self.assertTrue(semantic_errors("audit-report", data))
 
-    def test_patron_decision_is_separate_governance_flag(self):
+    def test_tested_sha_requires_exact_merge_parents_when_not_head(self):
+        data = copy.deepcopy(self.sample)
+        data["commits"]["testedCommitParents"] = ["9" * 40, "8" * 40]
+        self.assertTrue(semantic_errors("audit-report", data))
+
+    def test_patron_decision_pending_blocks_pass_but_unknown_is_valid(self):
         data = copy.deepcopy(self.sample)
         data["requiresPatronDecision"] = True
-        self.assertTrue(semantic_errors("audit-report", data))
         data["patronDecisionReason"] = "PATRON must approve the documented residual risk."
         self.assertTrue(semantic_errors("audit-report", data))
+        data["decision"] = "DOĞRULANAMADI"
+        self.assertEqual([], semantic_errors("audit-report", data))
 
     def test_finding_line_range_must_be_ordered(self):
         data = copy.deepcopy(self.sample)

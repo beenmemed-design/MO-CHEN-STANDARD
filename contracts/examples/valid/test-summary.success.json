@@ -12,7 +12,11 @@
   "commits": {
     "baseSha": "1111111111111111111111111111111111111111",
     "headSha": "2222222222222222222222222222222222222222",
-    "testedSha": "3333333333333333333333333333333333333333"
+    "testedSha": "3333333333333333333333333333333333333333",
+    "testedCommitParents": [
+      "1111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222"
+    ]
   },
   "tests": {
     "discovered": 3,
@@ -23,7 +27,8 @@
     "interrupted": 0,
     "didNotRun": 0,
     "retryAttempts": 0,
-    "expectedFailures": 0
+    "expectedFailures": 0,
+    "skippedDetails": []
   },
   "checks": [
     {

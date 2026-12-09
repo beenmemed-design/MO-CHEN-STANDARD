@@ -78,6 +78,19 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
             errors.append("tests.didNotRun is a subset of tests.interrupted")
         if tests["expectedFailures"] > tests["failed"]:
             errors.append("tests.expectedFailures is a subset of tests.failed")
+        skipped_details = tests.get("skippedDetails", [])
+        if not isinstance(skipped_details, list) or len(skipped_details) != tests["skipped"]:
+            errors.append("tests.skipped must equal the number of skippedDetails")
+        else:
+            skipped_ids = [
+                item.get("id") for item in skipped_details
+                if isinstance(item, dict) and isinstance(item.get("id"), str)
+            ]
+            if len(skipped_ids) != len(set(skipped_ids)):
+                errors.append("skipped test IDs must be unique")
+            for item in skipped_details:
+                if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip() or not isinstance(item.get("reason"), str) or not item["reason"].strip():
+                    errors.append("each skipped test requires a non-empty id and reason")
         errors.extend(unique_check_ids(checks))
         if not any(check["required"] for check in checks):
             errors.append("at least one check must be marked required")
@@ -89,8 +102,20 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
 
         if data["run"]["event"] == "change_request":
             commits = data["commits"]
-            if not commits["baseSha"] or not commits["headSha"]:
+            base_sha = commits.get("baseSha")
+            head_sha = commits.get("headSha")
+            tested_sha = commits.get("testedSha")
+            parents = commits.get("testedCommitParents", [])
+            if not base_sha or not head_sha:
                 errors.append("pull_request summaries require baseSha and headSha")
+            elif tested_sha != head_sha and not (
+                len(parents) == 2 and len(set(parents)) == 2
+                and set(parents) == {base_sha, head_sha}
+            ):
+                errors.append(
+                    "pull_request testedSha must equal headSha or be a two-parent merge "
+                    "candidate containing the exact Base and HEAD"
+                )
 
         if data["outcome"] == "success":
             if tests["passed"] < 1:
@@ -142,11 +167,26 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
             if data["scope"] == "pr":
                 if not data.get("pullRequest"):
                     errors.append("PR audit requires pullRequest")
-                if not commits.get("baseSha"):
+                base_sha = commits.get("baseSha")
+                head_sha = commits.get("headSha")
+                tested_sha = commits.get("testedSha")
+                parents = commits.get("testedCommitParents", [])
+                if not base_sha:
                     errors.append("PR audit requires Base SHA")
-            if commits.get("headSha") and commits.get("testedSha"):
+                if head_sha and data["targetSha"] != head_sha:
+                    errors.append("PR audit targetSha must equal the exact audited HEAD SHA")
+                if base_sha and head_sha and tested_sha and tested_sha != head_sha:
+                    if not (
+                        len(parents) == 2 and len(set(parents)) == 2
+                        and set(parents) == {base_sha, head_sha}
+                    ):
+                        errors.append(
+                            "PR testedSha must equal HEAD or be a two-parent merge candidate "
+                            "containing the exact Base and HEAD"
+                        )
+            elif commits.get("headSha") and commits.get("testedSha"):
                 if data["targetSha"] not in {commits["headSha"], commits["testedSha"]}:
-                    errors.append("targetSha must match the audited HEAD SHA or Tested SHA")
+                    errors.append("targetSha must match the target or tested revision")
             if commits.get("runUrl") is not None and not valid_https_url(commits["runUrl"]):
                 errors.append("commits.runUrl, when supplied, must be an absolute HTTPS URL")
 

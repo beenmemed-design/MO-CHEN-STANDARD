@@ -1,4 +1,4 @@
-# ADR-0001 — İlk kuruluş PR'ı istisnası ve korumalı kalite kapısı
+# ADR-0002 — İlk kuruluş PR'ı istisnası ve korumalı kalite kapısı
 
 - **Durum:** PATRON ONAYLADI
 - **Tarih:** 2026-12-08
@@ -36,7 +36,7 @@ Bu alanlardan birini değiştiren PR:
 2. İlgili Base SHA dosyalarıyla satır satır karşılaştırılır.
 3. Gerçek test/CI kanıtı üretir; yalnız doküman beyanı yeterli değildir.
 4. PATRON'un açık ön onayını gerektirir.
-5. Mümkünse katkı vermemiş bağımsız AUDITOR tarafından incelenir.
+5. Katkı vermemiş bağımsız AUDITOR tarafından incelenir. Denetim sağlanamazsa sonuç DOĞRULANAMADI kalır ve merge yapılmaz; istisna yalnız ayrı ve açık bir PATRON kararıyla tanımlanabilir.
 6. PATRON'un açık merge kararı olmadan birleştirilmez.
 
 CODEOWNERS tek başına teknik koruma sağlamaz. GitHub Ruleset/branch protection ayrıca etkinleştirilmeli ve doğrulanmalıdır. Bu kayıt ayarın etkin olduğuna dair kanıt değildir.
