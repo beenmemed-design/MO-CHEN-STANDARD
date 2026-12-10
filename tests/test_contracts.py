@@ -106,6 +106,7 @@ class AuditReportSemantics(unittest.TestCase):
             "id": "advisory-toolchain",
             "status": "fail",
             "required": False,
+            "reason": "This advisory toolchain pinning is not a mandatory PR #1 merge criterion.",
             "evidence": ["The advisory toolchain check was not satisfied."]
         })
         self.assertEqual([], semantic_errors("audit-report", data))
@@ -129,6 +130,7 @@ class AuditReportSemantics(unittest.TestCase):
         data = copy.deepcopy(self.sample)
         data["decision"] = "KALDI"
         data["checks"][0]["required"] = False
+        data["checks"][0]["reason"] = "This check is advisory, not mandatory."
         data["checks"][0]["status"] = "fail"
         self.assertTrue(any(
             "KALDI requires" in error
