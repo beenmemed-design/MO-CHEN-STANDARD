@@ -110,6 +110,13 @@ class AuditReportSemantics(unittest.TestCase):
         })
         self.assertEqual([], semantic_errors("audit-report", data))
 
+    def test_non_required_check_requires_reason(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["required"] = False
+        data["checks"][0]["status"] = "fail"
+        errors = semantic_errors("audit-report", data)
+        self.assertTrue(any("requires a reason" in error for error in errors))
+
     def test_required_failure_prevents_pass(self):
         data = copy.deepcopy(self.sample)
         data["checks"][0]["status"] = "fail"
