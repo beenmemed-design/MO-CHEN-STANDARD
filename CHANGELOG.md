@@ -2,13 +2,14 @@
 
 ## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
 - Pilot 2'nin teknoloji yığını PATRON seçimine bırakıldı ve Pilot 1'den farklı olma şartı netleştirildi.
-- Dependabot pip izlemesi `/contracts` dizinine yönlendirildi.
+- Dependabot pip izlemesi depo kökü `/` ve `/contracts` için ayrı girdilerle tanımlandı; GitHub Actions bağımlılık izlemesi korundu.
 - `contracts/requirements.in` çapraz-platform kaynak girdisi ve geçişli sürüm pinleri eklendi; `contracts/requirements.txt` Ubuntu CI hedefi için SHA-256 wheel hash'leriyle kilitlendi. Python 3.11/3.14 CI kurulumları `--require-hashes` zorunlu kılar.
 - Python 3.11+ tabanı Ruff ve CI uyumluluk matrisiyle hizalandı; `quality-gate` zorunlu check kimliği korunacak.
 - PR'a özel tarihsel danışman incelemesi zorunlu dosya listesinden çıkarıldı.
 - Test-summary check URL'leri için HTTPS semantik doğrulaması ve regresyon testleri eklendi.
 - Smoke test numaralandırması ve GitHub/Ruleset durum kaydı güncellendi.
 - F-06 kalite kapısı güven sınırı riski Pilot 1 öncesi zorunlu mimari iş olarak kaydedildi.
+- `STATUS.md` sadeleştirildi; 5007ef3 incelemesi formal bağımsız AUDIT değil, danışmanlık değerlendirmesi olarak doğru sınıflandırıldı. Güncel HEAD için bağımsız delta AUDIT gerekliliği açıkça korundu.
 
 ## 0.1.0-mvp-draft — 2026-12-08
 - Beş çekirdek belgeyle rol ve yaşam döngüsü tanımlandı.
