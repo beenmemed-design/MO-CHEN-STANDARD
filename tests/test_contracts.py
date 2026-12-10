@@ -99,6 +99,50 @@ class AuditReportSemantics(unittest.TestCase):
     def test_independent_pass(self):
         self.assertEqual([], semantic_errors("audit-report", self.sample))
 
+    def test_non_required_failure_does_not_prevent_pass(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["required"] = True
+        data["checks"].append({
+            "id": "advisory-toolchain",
+            "status": "fail",
+            "required": False,
+            "evidence": ["The advisory toolchain check was not satisfied."]
+        })
+        self.assertEqual([], semantic_errors("audit-report", data))
+
+    def test_required_failure_prevents_pass(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["status"] = "fail"
+        self.assertTrue(any(
+            "required check" in error
+            for error in semantic_errors("audit-report", data)
+        ))
+
+    def test_non_required_failure_does_not_justify_kaldi(self):
+        data = copy.deepcopy(self.sample)
+        data["decision"] = "KALDI"
+        data["checks"][0]["required"] = False
+        data["checks"][0]["status"] = "fail"
+        self.assertTrue(any(
+            "KALDI requires" in error
+            for error in semantic_errors("audit-report", data)
+        ))
+
+    def test_required_failure_justifies_kaldi(self):
+        data = copy.deepcopy(self.sample)
+        data["decision"] = "KALDI"
+        data["checks"][0]["status"] = "fail"
+        self.assertEqual([], semantic_errors("audit-report", data))
+
+    def test_legacy_check_without_required_defaults_to_required(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0].pop("required", None)
+        data["checks"][0]["status"] = "fail"
+        self.assertTrue(any(
+            "required check" in error
+            for error in semantic_errors("audit-report", data)
+        ))
+
     def test_self_audit_cannot_pass(self):
         data = copy.deepcopy(self.sample)
         data["independence"]["auditorContributedToChange"] = True
