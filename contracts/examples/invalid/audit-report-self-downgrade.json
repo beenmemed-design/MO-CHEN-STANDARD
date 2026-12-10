@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-SELF-DOWNGRADE-NEGATIVE",
+  "repository": "example/project",
+  "scope": "pr",
+  "pullRequest": 1,
+  "targetSha": "2222222222222222222222222222222222222222",
+  "commits": {
+    "baseSha": "1111111111111111111111111111111111111111",
+    "headSha": "2222222222222222222222222222222222222222",
+    "testedSha": "3333333333333333333333333333333333333333",
+    "event": "pull_request",
+    "runUrl": "https://github.com/example/project/actions/runs/1",
+    "testedCommitParents": [
+      "1111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222"
+    ]
+  },
+  "auditor": {
+    "agent": "Independent Auditor",
+    "sessionId": "audit-session",
+    "modelFamily": "separate"
+  },
+  "independence": {
+    "auditorContributedToChange": false,
+    "sameSessionAsDev": false,
+    "independent": true
+  },
+  "decision": "GEÇTİ",
+  "checks": [
+    {
+      "id": "sha",
+      "status": "fail",
+      "evidence": [
+        "https://github.com/example/project/pull/1"
+      ],
+      "required": false,
+      "reason": "This mandatory control is supposedly advisory."
+    }
+  ],
+  "findings": [],
+  "evidence": [
+    "https://github.com/example/project/actions/runs/1",
+    "Adversarial fixture: report author attempted to downgrade a failed check."
+  ],
+  "limitations": [],
+  "createdAt": "2026-12-08T10:15:00Z",
+  "requiresPatronDecision": false
+}

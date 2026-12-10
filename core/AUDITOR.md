@@ -32,6 +32,13 @@ K2 incelemesinde önce Base SHA'daki güvenilir kuralı kullan; PR'ın değişti
 - Makine raporunun kaynağı ve SHA ilişkisi doğrulanmadan güvenilir sayılmaz.
 - Skip yalnızca güvenilir Base SHA'daki süresi dolmamış SKIP-POLICY kaydı test kimliğini ve gerekçeyi birebir kapsıyorsa kabul edilir; PR'ın kendi eklediği allowlist yetki oluşturmaz.
 
+## Denetim raporu: zorunlu kontroller ve bulgular
+- `checks[]` yalnızca beyan edilmiş denetim kapsamındaki zorunlu kabul kriterlerini içerir. Bu listedeki her kontrol zorunludur; raporda `required` veya serbest metinle zorunluluk düşürme alanı yoktur.
+- AUDITOR, kontrol kapsamının tamlığını Base SHA'daki güvenilir kurallar, görev/kabul kriterleri ve varsa açık PATRON kararlarıyla karşılaştırır. Bir zorunlu kriterin rapordan çıkarılması, onun kapsam dışı olduğu anlamına gelmez. Kapsam dayanağı belirsizse GEÇTİ verilmez.
+- `checks[]` içindeki herhangi bir `fail`, zorunlu kontrol başarısızlığıdır. `unknown` GEÇTİ'yi engeller; `not_applicable` olan kontrol denetim kapsamından gerekçeli biçimde çıkarılmalıdır.
+- Zorunlu olmayan teknik kusurlar ve tavsiye niteliğindeki açık konular `findings[]` içinde `status: fail` ile kaydedilir. `blocksMerge: false` bunların merge engeli olmadığını gösterir; bulguyu silmez veya başarılı yapmaz.
+- Şema/semantik doğrulayıcı, rapor yazarının kontrolü zorunlu olmaktan çıkarmasına izin vermez. `required: false` gibi bir alan sözleşmede kabul edilmez.
+
 ## Mühendislik incelemesi
 Kabul kriteri, modül sorumlulukları, veri modeli/durum geçişi, API/DB sözleşmesi, hata/eşzamanlılık, yetki/gizlilik, migration/rollback, erişilebilirlik, performans ve gereksiz karmaşıklığı değerlendir. Satır sayısı tek başına ihlal değildir.
 

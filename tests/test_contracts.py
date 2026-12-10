@@ -99,58 +99,53 @@ class AuditReportSemantics(unittest.TestCase):
     def test_independent_pass(self):
         self.assertEqual([], semantic_errors("audit-report", self.sample))
 
-    def test_non_required_failure_does_not_prevent_pass(self):
+    def test_nonblocking_failure_is_a_finding_and_can_coexist_with_pass(self):
         data = copy.deepcopy(self.sample)
-        data["checks"][0]["required"] = True
-        data["checks"].append({
-            "id": "advisory-toolchain",
+        data["findings"] = [{
+            "id": "F-ADVISORY",
+            "severity": "medium",
+            "title": "Non-blocking toolchain issue",
+            "summary": "A technical weakness remains open.",
             "status": "fail",
-            "required": False,
-            "reason": "This advisory toolchain pinning is not a mandatory PR #1 merge criterion.",
-            "evidence": ["The advisory toolchain check was not satisfied."]
-        })
+            "blocksMerge": False
+        }]
         self.assertEqual([], semantic_errors("audit-report", data))
 
-    def test_non_required_check_requires_reason(self):
-        data = copy.deepcopy(self.sample)
-        data["checks"][0]["required"] = False
-        data["checks"][0]["status"] = "fail"
-        errors = semantic_errors("audit-report", data)
-        self.assertTrue(any("requires a reason" in error for error in errors))
-
-    def test_required_failure_prevents_pass(self):
-        data = copy.deepcopy(self.sample)
-        data["checks"][0]["status"] = "fail"
-        self.assertTrue(any(
-            "required check" in error
-            for error in semantic_errors("audit-report", data)
-        ))
-
-    def test_non_required_failure_does_not_justify_kaldi(self):
+    def test_nonblocking_finding_does_not_justify_kaldi(self):
         data = copy.deepcopy(self.sample)
         data["decision"] = "KALDI"
-        data["checks"][0]["required"] = False
-        data["checks"][0]["reason"] = "This check is advisory, not mandatory."
-        data["checks"][0]["status"] = "fail"
+        data["findings"] = [{
+            "id": "F-ADVISORY",
+            "severity": "medium",
+            "title": "Non-blocking toolchain issue",
+            "summary": "A technical weakness remains open.",
+            "status": "fail",
+            "blocksMerge": False
+        }]
         self.assertTrue(any(
             "KALDI requires" in error
             for error in semantic_errors("audit-report", data)
         ))
 
-    def test_required_failure_justifies_kaldi(self):
+    def test_any_failed_check_prevents_pass(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["status"] = "fail"
+        self.assertTrue(any(
+            "every mandatory check" in error
+            for error in semantic_errors("audit-report", data)
+        ))
+
+    def test_failed_check_justifies_kaldi(self):
         data = copy.deepcopy(self.sample)
         data["decision"] = "KALDI"
         data["checks"][0]["status"] = "fail"
         self.assertEqual([], semantic_errors("audit-report", data))
 
-    def test_legacy_check_without_required_defaults_to_required(self):
-        data = copy.deepcopy(self.sample)
-        data["checks"][0].pop("required", None)
-        data["checks"][0]["status"] = "fail"
-        self.assertTrue(any(
-            "required check" in error
-            for error in semantic_errors("audit-report", data)
-        ))
+    def test_report_cannot_downgrade_a_check_with_required_false(self):
+        from validate_contracts import validate_path
+        path = ROOT / "contracts/examples/invalid/audit-report-self-downgrade.json"
+        with self.assertRaises(ValueError):
+            validate_path(path, expected_valid=True)
 
     def test_self_audit_cannot_pass(self):
         data = copy.deepcopy(self.sample)
@@ -170,6 +165,7 @@ class AuditReportSemantics(unittest.TestCase):
             "severity": "high",
             "title": "Example blocker",
             "summary": "A blocking defect exists.",
+            "status": "fail",
             "blocksMerge": True
         }]
         self.assertTrue(semantic_errors("audit-report", data))
@@ -199,6 +195,7 @@ class AuditReportSemantics(unittest.TestCase):
             "severity": "low",
             "title": "Range",
             "summary": "Example line range.",
+            "status": "fail",
             "lineStart": 20,
             "lineEnd": 10,
             "blocksMerge": False
@@ -218,7 +215,7 @@ class AuditReportSemantics(unittest.TestCase):
         data = copy.deepcopy(self.sample)
         data["findings"] = [{
             "id": "F-CRIT", "severity": "critical", "title": "Critical issue",
-            "summary": "Critical findings cannot be non-blocking.", "blocksMerge": False
+            "summary": "Critical findings cannot be non-blocking.", "status": "fail", "blocksMerge": False
         }]
         self.assertTrue(semantic_errors("audit-report", data))
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "MO CHEN Audit Report",
-  "description": "Evidence-based, read-only audit decision. GEÇTİ is not merge authorization. requiresPatronDecision is a separate governance flag, not an AUDITOR decision value.",
+  "description": "Evidence-based, read-only audit decision. GEÇTİ is not merge authorization. requiresPatronDecision is a separate governance flag, not an AUDITOR decision value. Checks contain mandatory criteria only; non-blocking technical observations are findings.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -186,21 +186,15 @@
               "not_applicable"
             ]
           },
-          "required": {
-            "type": "boolean",
-            "description": "Whether this check is a mandatory audit criterion. If omitted for backward compatibility, it is treated as true."
-          },
           "evidence": {
             "type": "array",
             "items": {
               "type": "string"
             }
-          },
-          "reason": {
-            "type": "string"
           }
         }
-      }
+      },
+      "description": "Every item is a mandatory criterion in the declared audit scope. The report cannot downgrade a check."
     },
     "findings": {
       "type": "array",
@@ -212,7 +206,8 @@
           "severity",
           "title",
           "summary",
-          "blocksMerge"
+          "blocksMerge",
+          "status"
         ],
         "properties": {
           "id": {
@@ -258,6 +253,10 @@
           },
           "recommendation": {
             "type": "string"
+          },
+          "status": {
+            "const": "fail",
+            "description": "A finding is an observed failed condition. blocksMerge separately identifies whether it prevents merge."
           }
         }
       }

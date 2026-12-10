@@ -38,7 +38,8 @@
       "severity": "critical",
       "title": "Critical issue",
       "summary": "Critical finding must block merge.",
-      "blocksMerge": false
+      "blocksMerge": false,
+      "status": "fail"
     }
   ],
   "evidence": [

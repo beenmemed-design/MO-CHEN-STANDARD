@@ -212,11 +212,6 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
         for check in checks:
             if check["status"] == "pass" and not check["evidence"]:
                 errors.append(f"passing check {check['id']} requires non-empty evidence")
-            if check.get("required", True) is False and not check.get("reason", "").strip():
-                errors.append(
-                    f"non-required check {check['id']} requires a reason explaining "
-                    "why it is outside the mandatory audit criteria"
-                )
 
         for finding in findings:
             start = finding.get("lineStart")
@@ -240,11 +235,8 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 errors.append("GEÇTİ is forbidden while a PATRON decision is pending")
             if not any(check["status"] == "pass" for check in checks):
                 errors.append("GEÇTİ requires at least one pass check")
-            if any(
-                check.get("required", True) and check["status"] != "pass"
-                for check in checks
-            ):
-                errors.append("GEÇTİ requires every required check to pass")
+            if any(check["status"] != "pass" for check in checks):
+                errors.append("GEÇTİ requires every mandatory check to pass")
             if any(check["status"] == "not_applicable" for check in checks):
                 errors.append("GEÇTİ cannot contain not_applicable checks; exclude them from the audit scope")
             if not data["evidence"]:
@@ -253,10 +245,7 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 errors.append("GEÇTİ is forbidden while a merge-blocking finding exists")
 
         elif data["decision"] == "KALDI":
-            failed_check = any(
-                check.get("required", True) and check["status"] == "fail"
-                for check in checks
-            )
+            failed_check = any(check["status"] == "fail" for check in checks)
             blocker = any(finding["blocksMerge"] for finding in findings)
             if not (failed_check or blocker):
                 errors.append("KALDI requires a failed check or merge-blocking finding")
