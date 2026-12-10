@@ -26,7 +26,7 @@
 ## F-03 bağımlılık kilidi — 2026-12-10
 
 - `contracts/requirements.in` çapraz-platform kaynak gereksinim girdisidir; doğrudan ve geçişli paket sürümleri sabittir.
-- `contracts/requirements.txt` GitHub Actions Ubuntu 24.04 x86_64 / CPython 3.11 ve 3.14 hedefi için doğrulanmış SHA-256 wheel hash'lerini içerir.
+- `contracts/requirements.txt` GitHub Actions Ubuntu 24.04 x86_64 / CPython 3.11 ve 3.14 hedefi için doğrulanmış SHA-256 wheel hash'lerini içerir; Python 3.11'de `referencing` tarafından istenen `typing-extensions` da tam sürüm/hash ile kilitlenmiştir.
 - İki CI kurulum noktası `--require-hashes` kullanır; farklı yerel platformlarda `requirements.in` kaynak girdisi kullanılır.
 
 ## Güncel GitHub koruması — 2026-12-09
