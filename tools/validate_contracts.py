@@ -212,6 +212,11 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
         for check in checks:
             if check["status"] == "pass" and not check["evidence"]:
                 errors.append(f"passing check {check['id']} requires non-empty evidence")
+            if check.get("required", True) is False and not check.get("reason", "").strip():
+                errors.append(
+                    f"non-required check {check['id']} requires a reason explaining "
+                    "why it is outside the mandatory audit criteria"
+                )
 
         for finding in findings:
             start = finding.get("lineStart")
