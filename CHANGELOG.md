@@ -3,7 +3,7 @@
 ## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
 - Pilot 2'nin teknoloji yığını PATRON seçimine bırakıldı ve Pilot 1'den farklı olma şartı netleştirildi.
 - Dependabot pip izlemesi `/contracts` dizinine yönlendirildi.
-- Hash-kilitli bağımlılık dosyası için kaynak manifest eklendi; tam hash kilidi CI çözümlemesiyle üretilecek.
+- `contracts/requirements.in` çapraz-platform kaynak girdisi ve geçişli sürüm pinleri eklendi; `contracts/requirements.txt` Ubuntu CI hedefi için SHA-256 wheel hash'leriyle kilitlendi. Python 3.11/3.14 CI kurulumları `--require-hashes` zorunlu kılar.
 - Python 3.11+ tabanı Ruff ve CI uyumluluk matrisiyle hizalandı; `quality-gate` zorunlu check kimliği korunacak.
 - PR'a özel tarihsel danışman incelemesi zorunlu dosya listesinden çıkarıldı.
 - Test-summary check URL'leri için HTTPS semantik doğrulaması ve regresyon testleri eklendi.

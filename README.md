@@ -43,13 +43,13 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 - `.github/`: CI ve depo yapılandırması.
 
 ## Yerel doğrulama
-Python 3.11+ desteklenir; CI uyumluluk matrisi Python 3.11 ve 3.14.10 sürümlerini sınar. Ruff sözdizimi tabanı `py311` olarak ayarlanmıştır.
+Python 3.11+ desteklenir; CI uyumluluk matrisi Python 3.11 ve 3.14.10 sürümlerini sınar. Ruff sözdizimi tabanı `py311` olarak ayarlanmıştır. `contracts/requirements.txt` hash kilidi GitHub Actions Ubuntu 24.04 x86_64 hedefi içindir; diğer yerel platformlar aynı tam sürüm pinlerini içeren `contracts/requirements.in` girdisini kullanır.
 
 Bu depo Python paketi olarak dağıtılmaz; `pyproject.toml` yalnızca Ruff araç yapılandırmasıdır. Bu nedenle sahte `[project]`/`requires-python` metadatası tanımlanmaz.
 
 Python 3.11+:
 ~~~sh
-python -m pip install -r contracts/requirements.txt
+python -m pip install -r contracts/requirements.in
 python tools/verify_standard.py
 python tools/validate_contracts.py
 python -m unittest discover -s tests -v
