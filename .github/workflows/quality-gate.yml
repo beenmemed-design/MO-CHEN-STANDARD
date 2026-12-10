@@ -104,10 +104,11 @@ jobs:
         if: always()
         run: |
           python -m venv .lockenv
-          .lockenv/bin/python -m pip install --disable-pip-version-check --no-input "pip-tools==7.5.2"
+          .lockenv/bin/python -m pip install --disable-pip-version-check --no-input "pip==25.3" "pip-tools==7.5.2"
           mkdir -p artifacts
           .lockenv/bin/pip-compile --generate-hashes --resolver=backtracking --output-file artifacts/requirements-lock.txt contracts/requirements.in
-        continue-on-error: true
+          test -s artifacts/requirements-lock.txt
+          grep -q -- "--hash=sha256:" artifacts/requirements-lock.txt
 
       - name: Scan repository history for leaked secrets
         id: secret_scan
