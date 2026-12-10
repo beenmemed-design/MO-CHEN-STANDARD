@@ -149,29 +149,60 @@ def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, 
     raise ValueError("unsupported audit scope trust source")
 
 
-def audit_scope_errors(data: dict[str, Any], trusted_scope_context: dict[str, Any] | None) -> list[str]:
+def audit_scope_errors(
+    data: dict[str, Any],
+    trusted_scope_context: dict[str, Any] | None,
+) -> list[str]:
     if trusted_scope_context is None:
-        return ["audit report cannot be validated without an independently supplied trusted scope manifest"]
-    errors=[]
-    ref=data["scopeManifest"]
-    if ref["sha256"] != trusted_scope_context["sha256"]:
-        errors.append("scopeManifest.sha256 does not match the independently trusted manifest bytes")
-    if ref["source"] != trusted_scope_context["source"]:
-        errors.append("scopeManifest.source does not match the independently established trust source")
-    if ref["approvalReference"] != trusted_scope_context["approvalReference"]:
-        errors.append("scopeManifest.approvalReference does not match the separate trust context")
-    m=trusted_scope_context["manifest"]
-    if m["repository"] != data["repository"]: errors.append("manifest repository does not match audit report")
-    if m["scope"] != data["scope"]: errors.append("manifest scope does not match audit report")
-    if m["pullRequest"] != data.get("pullRequest"): errors.append("manifest pullRequest does not match audit report")
-    commits=data.get("commits") or {}
-    if m["baseSha"] != commits.get("baseSha"): errors.append("manifest Base SHA does not match audit report")
-    trusted_base=trusted_scope_context.get("trustedBaseSha")
-    if trusted_base and commits.get("baseSha") != trusted_base: errors.append("report Base SHA does not match independent trust anchor")
-    expected=set(m["requiredCheckIds"]); actual={c["id"] for c in data["checks"]}
-    missing=sorted(expected-actual);extra=sorted(actual-expected)
-    if missing: errors.append("audit report omits mandatory check IDs from trusted manifest: "+", ".join(missing))
-    if extra: errors.append("audit report contains check IDs outside trusted manifest: "+", ".join(extra))
+        return [
+            "audit report cannot be validated without an independently supplied trusted scope manifest"
+        ]
+
+    errors: list[str] = []
+    report_reference = data["scopeManifest"]
+    if report_reference["sha256"] != trusted_scope_context["sha256"]:
+        errors.append(
+            "scopeManifest.sha256 does not match the independently trusted manifest bytes"
+        )
+    if report_reference["source"] != trusted_scope_context["source"]:
+        errors.append(
+            "scopeManifest.source does not match the independently established trust source"
+        )
+    if report_reference["approvalReference"] != trusted_scope_context["approvalReference"]:
+        errors.append(
+            "scopeManifest.approvalReference does not match the separate trust context"
+        )
+
+    manifest = trusted_scope_context["manifest"]
+    if manifest["repository"] != data["repository"]:
+        errors.append("manifest repository does not match audit report")
+    if manifest["scope"] != data["scope"]:
+        errors.append("manifest scope does not match audit report")
+    if manifest["pullRequest"] != data.get("pullRequest"):
+        errors.append("manifest pullRequest does not match audit report")
+
+    commits = data.get("commits") or {}
+    if manifest["baseSha"] != commits.get("baseSha"):
+        errors.append("manifest Base SHA does not match audit report")
+    trusted_base = trusted_scope_context.get("trustedBaseSha")
+    if trusted_base and commits.get("baseSha") != trusted_base:
+        errors.append("report Base SHA does not match independent trust anchor")
+
+    expected_ids = set(manifest["requiredCheckIds"])
+    actual_ids = {check["id"] for check in data["checks"]}
+    missing_ids = sorted(expected_ids - actual_ids)
+    extra_ids = sorted(actual_ids - expected_ids)
+    if missing_ids:
+        errors.append(
+            "audit report omits mandatory check IDs from trusted manifest: "
+            + ", ".join(missing_ids)
+        )
+    if extra_ids:
+        errors.append(
+            "audit report contains check IDs outside trusted manifest: "
+            + ", ".join(extra_ids)
+        )
+
     return errors
 
 
