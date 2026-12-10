@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +17,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "contracts"
+AUDIT_SCOPE_SCHEMA = CONTRACTS / "audit-scope-manifest.schema.json"
 SCHEMAS = {
     "test-summary": CONTRACTS / "test-summary.schema.json",
     "audit-report": CONTRACTS / "audit-report.schema.json",
@@ -70,7 +74,108 @@ def unique_check_ids(checks: list[dict[str, Any]]) -> list[str]:
     return ["check IDs must be unique"] if len(ids) != len(set(ids)) else []
 
 
-def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
+
+
+def scope_manifest_context_from_bytes(raw: bytes, *, source: str, approval_reference: str | None = None, expected_sha256: str | None = None, trusted_base_sha: str | None = None) -> dict[str, Any]:
+    actual_sha256 = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 is not None and actual_sha256 != expected_sha256:
+        raise ValueError("trusted audit scope manifest SHA-256 does not match the externally approved digest")
+    try:
+        manifest = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"trusted audit scope manifest is not valid UTF-8 JSON: {exc}") from exc
+    schema = load(AUDIT_SCOPE_SCHEMA)
+    Draft202012Validator.check_schema(schema)
+    manifest_errors = [e.message for e in Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(manifest)]
+    if manifest_errors:
+        raise ValueError("trusted audit scope manifest is invalid: " + "; ".join(manifest_errors))
+    if source not in {"base_sha", "patron_approved_external"}:
+        raise ValueError("unsupported trusted audit scope source")
+    if source == "patron_approved_external" and not (isinstance(approval_reference, str) and approval_reference.strip()):
+        raise ValueError("external scope manifest requires a separate PATRON approval reference")
+    if source == "base_sha" and approval_reference not in (None, ""):
+        raise ValueError("Base-SHA manifest must not carry an external approval reference")
+    return {"manifest":manifest,"sha256":actual_sha256,"source":source,"approvalReference":approval_reference or None,"trustedBaseSha":trusted_base_sha}
+
+
+def load_fixture_scope_context(scope: str) -> dict[str, Any]:
+    fixture_paths = {
+        "pr": CONTRACTS / "fixtures" / "audit-scope-manifest.pr.fixture.json",
+        "release": CONTRACTS / "fixtures" / "audit-scope-manifest.release.fixture.json",
+    }
+    path = fixture_paths.get(scope)
+    if path is None:
+        raise ValueError(f"no audit scope fixture manifest for {scope!r}")
+    return scope_manifest_context_from_bytes(path.read_bytes(), source="base_sha")
+
+
+def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, Any]) -> dict[str, Any] | None:
+    supplied = any(x is not None for x in (args.trusted_audit_scope_source,args.trusted_audit_scope_manifest,args.trusted_audit_scope_manifest_sha256,args.trusted_audit_scope_approval_reference,args.trusted_audit_base_sha))
+    if not supplied:
+        return None
+    source, location = args.trusted_audit_scope_source, args.trusted_audit_scope_manifest
+    if not source or not location:
+        raise ValueError("audit report validation requires --trusted-audit-scope-source and --trusted-audit-scope-manifest")
+    if source == "base_sha":
+        base = args.trusted_audit_base_sha
+        if not base or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})",base):
+            raise ValueError("Base-SHA mode requires an independently verified --trusted-audit-base-sha")
+        if (report.get("commits") or {}).get("baseSha") != base:
+            raise ValueError("trusted Base SHA does not match report commits.baseSha")
+        path=Path(location)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("Base-SHA manifest path must be repository-relative and contain no '..'")
+        try:
+            result=subprocess.run(["git","show",f"{base}:{location}"],cwd=ROOT,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        except (OSError,subprocess.CalledProcessError) as exc:
+            raise ValueError(f"cannot load manifest from Base SHA {base}: {exc}") from exc
+        if args.trusted_audit_scope_manifest_sha256 or args.trusted_audit_scope_approval_reference:
+            raise ValueError("Base-SHA mode does not accept external digest/approval arguments")
+        return scope_manifest_context_from_bytes(result.stdout,source="base_sha",trusted_base_sha=base)
+    if source == "patron_approved_external":
+        expected=args.trusted_audit_scope_manifest_sha256
+        approval=args.trusted_audit_scope_approval_reference
+        if not expected or not re.fullmatch(r"[0-9a-f]{64}",expected):
+            raise ValueError("external mode requires a separately approved manifest SHA-256")
+        if not approval or not approval.strip():
+            raise ValueError("external mode requires --trusted-audit-scope-approval-reference")
+        if args.trusted_audit_base_sha:
+            raise ValueError("external mode must not use --trusted-audit-base-sha")
+        try:
+            raw=Path(location).read_bytes()
+        except OSError as exc:
+            raise ValueError(f"cannot read external manifest: {exc}") from exc
+        return scope_manifest_context_from_bytes(raw,source=source,approval_reference=approval,expected_sha256=expected)
+    raise ValueError("unsupported audit scope trust source")
+
+
+def audit_scope_errors(data: dict[str, Any], trusted_scope_context: dict[str, Any] | None) -> list[str]:
+    if trusted_scope_context is None:
+        return ["audit report cannot be validated without an independently supplied trusted scope manifest"]
+    errors=[]
+    ref=data["scopeManifest"]
+    if ref["sha256"] != trusted_scope_context["sha256"]:
+        errors.append("scopeManifest.sha256 does not match the independently trusted manifest bytes")
+    if ref["source"] != trusted_scope_context["source"]:
+        errors.append("scopeManifest.source does not match the independently established trust source")
+    if ref["approvalReference"] != trusted_scope_context["approvalReference"]:
+        errors.append("scopeManifest.approvalReference does not match the separate trust context")
+    m=trusted_scope_context["manifest"]
+    if m["repository"] != data["repository"]: errors.append("manifest repository does not match audit report")
+    if m["scope"] != data["scope"]: errors.append("manifest scope does not match audit report")
+    if m["pullRequest"] != data.get("pullRequest"): errors.append("manifest pullRequest does not match audit report")
+    commits=data.get("commits") or {}
+    if m["baseSha"] != commits.get("baseSha"): errors.append("manifest Base SHA does not match audit report")
+    trusted_base=trusted_scope_context.get("trustedBaseSha")
+    if trusted_base and commits.get("baseSha") != trusted_base: errors.append("report Base SHA does not match independent trust anchor")
+    expected=set(m["requiredCheckIds"]); actual={c["id"] for c in data["checks"]}
+    missing=sorted(expected-actual);extra=sorted(actual-expected)
+    if missing: errors.append("audit report omits mandatory check IDs from trusted manifest: "+", ".join(missing))
+    if extra: errors.append("audit report contains check IDs outside trusted manifest: "+", ".join(extra))
+    return errors
+
+
+def semantic_errors(kind: str, data: dict[str, Any], trusted_scope_context: dict[str, Any] | None = None) -> list[str]:
     errors: list[str] = []
 
     if kind == "test-summary":
@@ -164,6 +269,7 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
             and not independence["sameSessionAsDev"]
         )
         errors.extend(unique_check_ids(checks))
+        errors.extend(audit_scope_errors(data, trusted_scope_context))
 
         if independence["independent"] != actually_independent:
             errors.append(
@@ -256,7 +362,7 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_path(path: Path, expected_valid: bool = True) -> None:
+def validate_path(path: Path, expected_valid: bool = True, trusted_scope_context: dict[str, Any] | None = None) -> None:
     kind = kind_from_path(path)
     schema = load(SCHEMAS[kind])
     Draft202012Validator.check_schema(schema)
@@ -265,7 +371,7 @@ def validate_path(path: Path, expected_valid: bool = True) -> None:
     errors = [error.message for error in validator.iter_errors(instance)]
     if not errors:
         try:
-            errors.extend(semantic_errors(kind, instance))
+            errors.extend(semantic_errors(kind, instance, trusted_scope_context))
         except (ValueError, KeyError, TypeError) as exc:
             errors.append(str(exc))
     is_valid = not errors
@@ -279,12 +385,12 @@ def validate_path(path: Path, expected_valid: bool = True) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--file",
-        action="append",
-        default=[],
-        help="Also validate a generated report; filename must start with test-summary or audit-report.",
-    )
+    parser.add_argument("--file", action="append", default=[], help="Also validate a generated report.")
+    parser.add_argument("--trusted-audit-scope-source", choices=("base_sha", "patron_approved_external"))
+    parser.add_argument("--trusted-audit-scope-manifest", help="Repository-relative Base-SHA path or local external manifest file.")
+    parser.add_argument("--trusted-audit-base-sha", help="Independently verified Base SHA for base_sha mode.")
+    parser.add_argument("--trusted-audit-scope-manifest-sha256", help="Separately approved external manifest digest.")
+    parser.add_argument("--trusted-audit-scope-approval-reference", help="Separate PATRON approval reference for external manifest mode.")
     args = parser.parse_args()
 
     examples = CONTRACTS / "examples"
@@ -299,11 +405,19 @@ def main() -> int:
 
     try:
         for path in valid_files:
-            validate_path(path, expected_valid=True)
+            instance=load(path)
+            context=load_fixture_scope_context(instance["scope"]) if kind_from_path(path)=="audit-report" else None
+            validate_path(path,expected_valid=True,trusted_scope_context=context)
         for path in invalid_files:
-            validate_path(path, expected_valid=False)
+            instance=load(path)
+            context=load_fixture_scope_context(instance["scope"]) if kind_from_path(path)=="audit-report" else None
+            validate_path(path,expected_valid=False,trusted_scope_context=context)
         for raw_path in args.file:
-            validate_path(Path(raw_path).resolve(), expected_valid=True)
+            report_path=Path(raw_path).resolve()
+            kind=kind_from_path(report_path)
+            instance=load(report_path)
+            context=trusted_scope_context_from_args(args,instance) if kind=="audit-report" else None
+            validate_path(report_path,expected_valid=True,trusted_scope_context=context)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"CONTRACT VALIDATION FAILED: {exc}", file=sys.stderr)
         return 1

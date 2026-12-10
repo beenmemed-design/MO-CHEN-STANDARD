@@ -34,6 +34,13 @@
       "evidence": [
         "https://github.com/example/project/pull/1"
       ]
+    },
+    {
+      "id": "scope_coverage",
+      "status": "pass",
+      "evidence": [
+        "fixture scope coverage"
+      ]
     }
   ],
   "findings": [
@@ -56,5 +63,10 @@
   ],
   "limitations": [],
   "createdAt": "2026-12-08T10:15:00Z",
-  "requiresPatronDecision": false
+  "requiresPatronDecision": false,
+  "scopeManifest": {
+    "sha256": "5f5f52e08594620420c023d1e44b3758d058521edf1c098aa379fcf7e0386980",
+    "source": "base_sha",
+    "approvalReference": null
+  }
 }

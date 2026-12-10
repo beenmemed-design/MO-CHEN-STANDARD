@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "fixture-release-audit-scope",
+  "repository": "example/project",
+  "scope": "release",
+  "pullRequest": null,
+  "baseSha": null,
+  "requiredCheckIds": [
+    "release_provenance"
+  ]
+}

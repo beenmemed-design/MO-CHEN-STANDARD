@@ -34,10 +34,14 @@ K2 incelemesinde önce Base SHA'daki güvenilir kuralı kullan; PR'ın değişti
 
 ## Denetim raporu: zorunlu kontroller ve bulgular
 - `checks[]` yalnızca beyan edilmiş denetim kapsamındaki zorunlu kabul kriterlerini içerir. Bu listedeki her kontrol zorunludur; raporda `required` veya serbest metinle zorunluluk düşürme alanı yoktur.
-- AUDITOR, kontrol kapsamının tamlığını Base SHA'daki güvenilir kurallar, görev/kabul kriterleri ve varsa açık PATRON kararlarıyla karşılaştırır. Bir zorunlu kriterin rapordan çıkarılması, onun kapsam dışı olduğu anlamına gelmez. Kapsam dayanağı belirsizse GEÇTİ verilmez.
+- Her AUDIT başlamadan önce zorunlu kriter kimlikleri, AUDIT raporundan bağımsız bir **scope manifest** içinde sabitlenir. Manifest Base SHA'da bulunuyorsa içerik doğrudan o Base SHA Git nesnesinden alınır; Base SHA'da yoksa yalnız ayrı ve önceden verilmiş PATRON onayına bağlı harici manifest kullanılabilir.
+- PR #1 bootstrap istisnasında manifest Base SHA'da bulunmadığından, PATRON tarafından ayrıca onaylanmış harici manifest ve onaydan bağımsız kaydedilmiş SHA-256 özeti gerekir. Manifestin PR dalında bulunması tek başına güven oluşturmaz; onay verilene kadar manifest güvenilir değildir.
+- `scopeManifest.sha256`, `source` ve `approvalReference` alanları, AUDIT raporundan bağımsız verilen doğrulayıcı bağlamıyla birebir eşleşmelidir. Beklenen digest raporun içinden kopyalanamaz.
+- `checks[].id` kümesi manifestteki `requiredCheckIds` kümesiyle birebir aynı olmalıdır. Eksik, fazla veya tekrarlı kimlik reddedilir. Güven ankrajı sağlanamazsa makine doğrulaması GEÇTİ üretemez.
+- AUDITOR ayrıca kontrol kapsamının görev/kabul kriterlerini ve Base SHA kurallarını tam kapsadığını doğrular; manifestin kendisi kapsamı eksik tanımlıyorsa bunu da bulgu yapar. Bir zorunlu kriterin rapordan çıkarılması, onun kapsam dışı olduğu anlamına gelmez.
 - `checks[]` içindeki herhangi bir `fail`, zorunlu kontrol başarısızlığıdır. `unknown` GEÇTİ'yi engeller; `not_applicable` olan kontrol denetim kapsamından gerekçeli biçimde çıkarılmalıdır.
 - Zorunlu olmayan teknik kusurlar ve tavsiye niteliğindeki açık konular `findings[]` içinde `status: fail` ile kaydedilir. `blocksMerge: false` bunların merge engeli olmadığını gösterir; bulguyu silmez veya başarılı yapmaz.
-- Şema/semantik doğrulayıcı, rapor yazarının kontrolü zorunlu olmaktan çıkarmasına izin vermez. `required: false` gibi bir alan sözleşmede kabul edilmez.
+- Şema/semantik doğrulayıcı, rapor yazarının kontrolü zorunlu olmaktan çıkarmasına veya manifestteki kriteri rapordan silmesine izin vermez. `required: false` kabul edilmez; manifest dışı veya eksik `checks[].id` kümesi reddedilir.
 
 ## Mühendislik incelemesi
 Kabul kriteri, modül sorumlulukları, veri modeli/durum geçişi, API/DB sözleşmesi, hata/eşzamanlılık, yetki/gizlilik, migration/rollback, erişilebilirlik, performans ve gereksiz karmaşıklığı değerlendir. Satır sayısı tek başına ihlal değildir.
@@ -52,3 +56,27 @@ DOĞRULANAMADI: Gerekli kanıt/erişim yok.
 ORTAM KISITI: Ortam kontrolü engelliyor; başarı değildir.
 
 PATRON kararı gerektiren bir konu teknik enum'a yeni değer eklemez. decision alanı denetimin teknik sonucudur; requiresPatronDecision=true ve patronDecisionReason ayrı yönetişim bekleyişini kaydeder. GEÇTİ için bağımsızlık şarttır; zorunlu kontroller geçmeli; failed/flaky/interrupted/expected failure olmamalı; sıfır test/tüm skip olmamalı; en az bir gerçek pass kontrolü bulunmalı; merge blocker veya bekleyen PATRON kararı bulunmamalıdır. Rapor contracts/audit-report.schema.json'a uyar.
+
+
+## Scope manifest doğrulama komutu
+
+PR Base SHA'daki manifest için, Base SHA ve manifest yolu AUDITOR tarafından bağımsız doğrulanmalıdır:
+
+~~~sh
+python tools/validate_contracts.py --file audit-report.json \
+  --trusted-audit-scope-source base_sha \
+  --trusted-audit-scope-manifest contracts/audit-scope-manifests/pr-1-bootstrap.json \
+  --trusted-audit-base-sha <VERIFIED_BASE_SHA>
+~~~
+
+Base SHA'da manifest yoksa yalnız PATRON'un ayrı ve önceden onayladığı harici dosya kullanılabilir:
+
+~~~sh
+python tools/validate_contracts.py --file audit-report.json \
+  --trusted-audit-scope-source patron_approved_external \
+  --trusted-audit-scope-manifest /path/to/patron-approved-manifest.json \
+  --trusted-audit-scope-manifest-sha256 <PATRON_APPROVED_SHA256> \
+  --trusted-audit-scope-approval-reference <SEPARATE_APPROVAL_REFERENCE>
+~~~
+
+Digest ve onay referansı AUDIT raporundan/PR içeriğinden türetilmez. Statik fixture manifestleri yalnız test içindir.

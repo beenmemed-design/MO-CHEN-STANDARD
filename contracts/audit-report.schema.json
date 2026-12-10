@@ -18,7 +18,8 @@
     "findings",
     "evidence",
     "limitations",
-    "createdAt"
+    "createdAt",
+    "scopeManifest"
   ],
   "properties": {
     "schemaVersion": {
@@ -276,6 +277,34 @@
     "createdAt": {
       "type": "string",
       "format": "date-time"
+    },
+    "scopeManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "source",
+        "approvalReference"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "enum": [
+            "base_sha",
+            "patron_approved_external"
+          ]
+        },
+        "approvalReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Digest and trust source for the independently supplied scope manifest; all fields must match trusted invocation context."
     }
   }
 }
