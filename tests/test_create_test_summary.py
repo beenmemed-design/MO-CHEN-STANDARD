@@ -31,7 +31,8 @@ class CreateTestSummaryTests(unittest.TestCase):
             "CI_STARTED_AT": "2026-12-09T10:00:00Z",
         }
         for name in (
-            "RUNTIME_SETUP", "INSTALL_VALIDATION_TOOLS", "SECRET_SCAN", "PYTHON_LINT",
+            "RUNTIME_SETUP", "PYTHON_COMPATIBILITY", "INSTALL_VALIDATION_TOOLS",
+            "SECRET_SCAN", "PYTHON_LINT",
             "STANDARD_STRUCTURE", "CONTRACT_FIXTURES", "PYTHON_COMPILE", "UNIT_TESTS",
             "DEPENDENCY_AUDIT",
         ):

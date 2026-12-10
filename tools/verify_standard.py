@@ -11,7 +11,7 @@ REQUIRED = [
     "README.md", "AGENTS.md", "VERSION", "STATUS.md", "CHANGELOG.md",
     "core/ANAYASA.md", "core/PLANCI.md", "core/DEV.md", "core/AUDITOR.md",
     "core/RELEASE-OPERATIONS.md", "contracts/test-summary.schema.json",
-    "contracts/audit-report.schema.json", "contracts/requirements.txt",
+    "contracts/audit-report.schema.json", "contracts/requirements.in", "contracts/requirements.txt",
     "tools/validate_contracts.py", "tools/verify_standard.py", "tools/run_unit_tests.py",
     "tools/create_test_summary.py", "tools/enforce_ci_gate.py", "tools/ci_policy.py",
     "tests/__init__.py", "tests/test_contracts.py", "tests/test_ci_policy.py", "tests/test_ci_gate.py",
@@ -25,7 +25,7 @@ REQUIRED = [
     "verification/PILOT-PLAN.md", "verification/SMOKE-TESTS.md",
     "verification/SKIP-POLICY.json", "decisions/ADR-0001-MVP.md",
     "decisions/ADR-0002-bootstrap-exception-and-protected-paths.md",
-    "reviews/README.md", "reviews/google-ai-studio-pr1-review-2026-12-08.md",
+    "reviews/README.md",
     "pyproject.toml",
 ]
 

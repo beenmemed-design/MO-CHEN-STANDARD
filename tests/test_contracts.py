@@ -40,6 +40,22 @@ class TestSummarySemantics(unittest.TestCase):
         data["checks"][0]["required"] = False
         self.assertTrue(semantic_errors("test-summary", data))
 
+    def test_check_url_requires_absolute_https(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["url"] = "http://github.com/example/check"
+        self.assertTrue(any("HTTPS URL" in error for error in semantic_errors("test-summary", data)))
+
+        data["checks"][0]["url"] = "https://github.com/example/check"
+        self.assertEqual([], semantic_errors("test-summary", data))
+
+    def test_check_url_rejects_userinfo_and_invalid_port(self):
+        data = copy.deepcopy(self.sample)
+        data["checks"][0]["url"] = "https://user:secret@example.com/check"
+        self.assertTrue(semantic_errors("test-summary", data))
+
+        data["checks"][0]["url"] = "https://example.com:99999/check"
+        self.assertTrue(semantic_errors("test-summary", data))
+
     def test_failure_outcome_requires_failure_evidence(self):
         data = copy.deepcopy(self.sample)
         data["outcome"] = "failure"

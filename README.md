@@ -43,6 +43,10 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 - `.github/`: CI ve depo yapılandırması.
 
 ## Yerel doğrulama
+Python 3.11+ desteklenir; CI uyumluluk matrisi Python 3.11 ve 3.14.10 sürümlerini sınar. Ruff sözdizimi tabanı `py311` olarak ayarlanmıştır.
+
+Bu depo Python paketi olarak dağıtılmaz; `pyproject.toml` yalnızca Ruff araç yapılandırmasıdır. Bu nedenle sahte `[project]`/`requires-python` metadatası tanımlanmaz.
+
 Python 3.11+:
 ~~~sh
 python -m pip install -r contracts/requirements.txt

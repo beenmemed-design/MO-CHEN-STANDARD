@@ -1,5 +1,15 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
+- Pilot 2'nin teknoloji yığını PATRON seçimine bırakıldı ve Pilot 1'den farklı olma şartı netleştirildi.
+- Dependabot pip izlemesi `/contracts` dizinine yönlendirildi.
+- Hash-kilitli bağımlılık dosyası için kaynak manifest eklendi; tam hash kilidi CI çözümlemesiyle üretilecek.
+- Python 3.11+ tabanı Ruff ve CI uyumluluk matrisiyle hizalandı; `quality-gate` zorunlu check kimliği korunacak.
+- PR'a özel tarihsel danışman incelemesi zorunlu dosya listesinden çıkarıldı.
+- Test-summary check URL'leri için HTTPS semantik doğrulaması ve regresyon testleri eklendi.
+- Smoke test numaralandırması ve GitHub/Ruleset durum kaydı güncellendi.
+- F-06 kalite kapısı güven sınırı riski Pilot 1 öncesi zorunlu mimari iş olarak kaydedildi.
+
 ## 0.1.0-mvp-draft — 2026-12-08
 - Beş çekirdek belgeyle rol ve yaşam döngüsü tanımlandı.
 - Test özeti ve denetim raporu için makine sözleşmeleri eklendi.

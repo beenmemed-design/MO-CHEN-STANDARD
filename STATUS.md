@@ -23,6 +23,26 @@
 - GitHub bağlantısında Ruleset oluşturma/güncelleme aracı bulunmadığından koruma ayarı bu oturumda etkinleştirilmedi.
 - Çalışma main'i değiştirmemek için ayrı dalda yürütülüyor.
 
+## Güncel GitHub koruması — 2026-12-09
+
+- Ruleset: `protect-main` (ID `29131508`), enforcement `active`.
+- Hedef: varsayılan dal `main`.
+- Bypass listesi boş (`bypass_actors: []`; current user bypass: never).
+- Birleştirme yalnızca PR ile; `quality-gate` zorunlu status check ve dal güncelliği şartı aktif.
+- Dal silme ve force-push engelli.
+- İzin verilen tek merge yöntemi: `squash`.
+- Bu kayıt GitHub Ruleset API yanıtıyla 2026-12-09 tarihinde doğrulandı. Yukarıdaki başlangıç bölümü tarihsel durumdur, güncel korumayı temsil etmez.
+
+## Pilot 1 öncesi mimari zorunluluk
+
+Güvenilir CI/quality-gate kaynağı, PR'ın değiştiremediği ayrı ve sabitlenmiş bir güven kaynağına taşınmalıdır. Bu çalışma **Pilot 1 başlamadan önce tamamlanması gereken mimari zorunluluktur** (F-06). Bu PR düzeltme görevinin kapsamında kalite kapısını yeniden tasarlamak yoktur.
+
+## PR #1 bağımsız denetim ve kanıt notu
+
+- Gemini bağımsız AUDIT raporu 2026-12-09 tarihinde PR HEAD `5007ef3...` için `ŞARTLI` kararıyla teslim edildi.
+- F-01–F-05 ve F-08 düzeltmeleri mevcut PR dalında yürütülür; yeni HEAD için CI ve bağımsız delta AUDIT yeniden gerekir.
+- F-07 kapsamında denetçinin erişemediği CI logları, artifact içeriği ve Ruleset bypass listesi ayrı GitHub bağlantısı üzerinden doğrudan doğrulandı. Bu doğrulama yalnızca denetlenen eski HEAD'e aittir; yeni HEAD kanıtı yerine geçmez.
+
 ## Kaynak kurtarma
 - 2.1.1'in 18 dosyalık tam metin paketi konuşma arşivinde mevcut; depoya aktarılmadı.
 - 2.1.2 için değişiklik raporu mevcut; kayıpsız 18 dosyalık tam paket doğrulanmadı.
@@ -45,14 +65,10 @@
 - Pilot proje seçimi PATRON'a bırakıldı; standartta belirli tüketici depo adı veya proje şartı tutulmaz.
 
 ## Açık işler
-1. En son PR HEAD için CI özetini, gerçek commit ebeveynlerini ve artefaktı GitHub üzerinden doğrula.
-2. PR #1 kuruluş istisnası kapsamında katkı vermemiş bağımsız inceleyici bul; inceleme Base'de olmayan kuralları geriye dönük varsaymasın.
-3. Main için GitHub Ruleset/branch protection PATRON tarafından etkinleştirilsin: PR zorunlu, quality-gate required, force-push/deletion engeli.
-4. Ruleset etkinliğini API/ayar ekranından doğrula.
-5. 2.1.2 tam kaynak paketi ve v0.2 ZIP içeriğini kayıpsız yükle; envanter/hash kaydet.
-6. PATRON'un seçeceği ilk tüketici projede yalnızca açıkça onayladığı düşük riskli pilot görevi uygula.
-7. Komut adaptörünü en az iki teknoloji yığınında dene.
-8. Güvenilir CI'ı ileride ayrı sabitlenmiş güven kaynağına taşı.
-9. Pilot tamamlanmadan 1.0 yayımlama.
+1. 2.1.2 tam kaynak paketi ve v0.2 ZIP içeriğini kayıpsız yükle; envanter/hash kaydet.
+2. Pilot hedeflerini PATRON seçer; Pilot 1 ve Pilot 2 farklı teknoloji yığınlarında gerçek tüketici projelerde uygulanır.
+3. Komut adaptörünü en az iki teknoloji yığınında doğrula.
+4. F-06 kapsamında güvenilir CI/quality-gate kaynağını PR tarafından değiştirilemeyen ayrı bir güven kaynağına taşı; Pilot 1 başlamadan tamamla.
+5. Gerçek pilotlar ve kaynak kurtarma tamamlanmadan 1.0 yayımlama.
 
 10/10, üretime hazır veya tam bağımsız denetim iddiası yoktur. Şema doğrulaması kaynak kökenini/branch protection'ı; CI başarısı canlı sistemi kanıtlamaz.

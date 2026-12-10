@@ -20,13 +20,15 @@ SUMMARY_PATH = ROOT / "artifacts" / "test-summary.json"
 UNIT_RESULTS_PATH = ROOT / "artifacts" / "unit-test-results.json"
 
 REQUIRED_STEPS = (
-    "checkout", "python_setup", "install_tools", "secret_scan", "python_lint",
+    "checkout", "python_setup", "python_compatibility", "install_tools",
+    "secret_scan", "python_lint",
     "standard_structure", "contract_fixtures", "python_compile", "unit_tests",
     "dependency_audit", "create_summary", "validate_summary", "upload_summary",
 )
 
 SUMMARY_CHECK_STEPS = {
     "runtime-setup": "PYTHON_SETUP",
+    "python-compatibility": "PYTHON_COMPATIBILITY",
     "install-validation-tools": "INSTALL_TOOLS",
     "secret-scan": "SECRET_SCAN",
     "python-lint": "PYTHON_LINT",

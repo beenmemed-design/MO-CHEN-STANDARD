@@ -9,10 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from verify_standard import validate_repository  # noqa: E402
+from verify_standard import REQUIRED, validate_repository  # noqa: E402
 
 
 class VerifyStandardTests(unittest.TestCase):
+    def test_pr_specific_historical_review_is_not_required(self):
+        self.assertNotIn("reviews/google-ai-studio-pr1-review-2026-12-08.md", REQUIRED)
+        self.assertIn("reviews/README.md", REQUIRED)
+
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

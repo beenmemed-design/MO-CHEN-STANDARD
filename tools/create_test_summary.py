@@ -18,6 +18,7 @@ OUTPUT = ROOT / "artifacts" / "test-summary.json"
 
 CHECK_IDS = (
     "runtime-setup",
+    "python-compatibility",
     "install-validation-tools",
     "secret-scan",
     "python-lint",

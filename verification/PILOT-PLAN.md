@@ -4,7 +4,7 @@ Amaç: Standardın farklı projelerde gerçek geliştirme ve denetim süreçleri
 
 Pilotlar:
 - **Pilot 1:** PATRON tarafından seçilecek mevcut bir yazılım projesi. Depo ve teknoloji seçimi bu planın dışında yapılır.
-- **Pilot 2:** Küçük bir Python aracı/servisi; teknoloji bağımsız doğrulama arayüzünün ikinci bir yığında sınanması.
+- **Pilot 2:** PATRON tarafından seçilecek, Pilot 1'den farklı bir teknoloji yığınında çalışan küçük bir proje/servis. Python zorunlu değildir.
 
 Aşamalar:
 1. Seçilen tüketici projenin belgelerini, dal koruma kurallarını, CI'ını ve mevcut teknoloji komutlarını oku.

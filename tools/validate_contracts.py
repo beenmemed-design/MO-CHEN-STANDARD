@@ -48,9 +48,19 @@ def parse_datetime(value: str, field: str) -> datetime:
 
 
 def valid_https_url(value: str) -> bool:
+    if not isinstance(value, str) or not value or any(ch.isspace() for ch in value):
+        return False
     try:
         parsed = urlsplit(value)
-        return parsed.scheme == "https" and bool(parsed.hostname) and not any(ch.isspace() for ch in value)
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            return False
+        port = parsed.port  # Access validates malformed and out-of-range ports.
+        return port is None or 1 <= port <= 65535
     except ValueError:
         return False
 
@@ -92,6 +102,11 @@ def semantic_errors(kind: str, data: dict[str, Any]) -> list[str]:
                 if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip() or not isinstance(item.get("reason"), str) or not item["reason"].strip():
                     errors.append("each skipped test requires a non-empty id and reason")
         errors.extend(unique_check_ids(checks))
+        for check in checks:
+            if check.get("url") is not None and not valid_https_url(check["url"]):
+                errors.append(
+                    f"check {check['id']} url, when supplied, must be an absolute HTTPS URL"
+                )
         if not any(check["required"] for check in checks):
             errors.append("at least one check must be marked required")
 

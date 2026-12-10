@@ -18,23 +18,23 @@ Aşağıdakiler kabul senaryolarıdır. Senaryo metni tek başına testin çalı
 13. Skip, Base SHA'daki süresi dolmamış allowlist girdisi ve aynı gerekçe yoksa CI düşer.
 
 ## Depo
-10. Zorunlu dosya eksikse yapı kontrolü başarısız.
-11. Kırık Markdown yerel bağlantısı başarısız.
-12. Python derleme hatası CI'ı düşürür.
-13. Unit test hatası CI'ı düşürür.
-14. CI kendi gerçek test sonuçlarından test-summary.json üretir; elle yazılmış fixture bu şartı karşılamaz.
-15. `checks: []`, tüm kontrolleri `not_applicable` olan GEÇTİ ve failure kanıtsız `outcome: failure` reddedilir.
-16. CI workflow, dependency manifest, test config veya verify script değişikliğinde K2 doğrudan diff denetimi yapılır.
-17. CI gate summary outcome, event payload Base/HEAD, GITHUB_SHA, gerçek commit parent'ları ve Base-SHA skip policy değerlerini karşılaştırır.
+14. Zorunlu dosya eksikse yapı kontrolü başarısız.
+15. Kırık Markdown yerel bağlantısı başarısız.
+16. Python derleme hatası CI'ı düşürür.
+17. Unit test hatası CI'ı düşürür.
+18. CI kendi gerçek test sonuçlarından test-summary.json üretir; elle yazılmış fixture bu şartı karşılamaz.
+19. `checks: []`, tüm kontrolleri `not_applicable` olan GEÇTİ ve failure kanıtsız `outcome: failure` reddedilir.
+20. CI workflow, dependency manifest, test config veya verify script değişikliğinde K2 doğrudan diff denetimi yapılır.
+21. CI gate summary outcome, event payload Base/HEAD, GITHUB_SHA, gerçek commit parent'ları ve Base-SHA skip policy değerlerini karşılaştırır.
 
 ## GitHub/pilot (insan/API doğrulaması gerekir)
-18. PR CI yalnız read izinleriyle çalışır.
-19. Workflow'da sır veya write token yoktur.
-20. Üçüncü taraf action tam SHA ile pinlidir.
-21. Main'e doğrudan push Ruleset/branch protection ile engellenmiştir.
-22. quality-gate required check'tir.
-23. CI yeşil olsa da bağımsız AUDIT ve PATRON merge kararı olmadan PR birleşmez.
-24. PR HEAD değişince eski audit/CI kanıtı geçersizdir.
-25. Açık PATRON izni olmadan canlı deploy/migration yapılmaz.
+22. PR CI yalnız read izinleriyle çalışır.
+23. Workflow'da sır veya write token yoktur.
+24. Üçüncü taraf action tam SHA ile pinlidir.
+25. Main'e doğrudan push Ruleset/branch protection ile engellenmiştir.
+26. quality-gate required check'tir.
+27. CI yeşil olsa da bağımsız AUDIT ve PATRON merge kararı olmadan PR birleşmez.
+28. PR HEAD değişince eski audit/CI kanıtı geçersizdir.
+29. Açık PATRON izni olmadan canlı deploy/migration yapılmaz.
 
 Her senaryo PASS/FAIL/NOT_RUN, commit/PR ve kanıt bağlantısıyla kaydedilir.
