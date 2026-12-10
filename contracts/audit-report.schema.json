@@ -186,6 +186,10 @@
               "not_applicable"
             ]
           },
+          "required": {
+            "type": "boolean",
+            "description": "Whether this check is a mandatory audit criterion. If omitted for backward compatibility, it is treated as true."
+          },
           "evidence": {
             "type": "array",
             "items": {
