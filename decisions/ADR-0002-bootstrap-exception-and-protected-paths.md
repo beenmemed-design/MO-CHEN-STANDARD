@@ -47,3 +47,8 @@ CODEOWNERS tek başına teknik koruma sağlamaz. GitHub Ruleset/branch protectio
 - Şimdi: Koruma politikasını dokümante et; PR #1'i açık tut; merge yapma.
 - PATRON GitHub ayarı: main için PR zorunluluğu, quality-gate required status check, force-push ve deletion engeli etkinleştir.
 - Sonraki mimari adım: Güvenilir kalite kapısını PR'ın değiştirebildiği workflow/tool dosyalarından ayırarak ayrı, sabitlenmiş güven kaynağına taşı.
+
+
+## PR #1 — Audit scope manifest bootstrap
+
+Base SHA `0bd4dcba7643980f43a287a5a26430a1eaad3c42` does not contain an audit scope manifest. Under the one-time 4-A bootstrap exception, the next PR #1 AUDIT must use a separately PATRON-approved external manifest. The manifest stored in this PR is only a proposal until its exact SHA-256 digest is explicitly approved outside the PR branch. A digest copied from the report, PR branch, or manifest itself is not approval evidence. After this bootstrap, future PR audits must load the scope manifest directly from the trusted Base SHA.

@@ -38,3 +38,10 @@
 ## Sürüm ilkesi
 - İki gerçek pilot, kaynak kurtarma, güvenlik ve dağıtım gereksinimleri tamamlanmadan 1.0.0 yayımlanmaz.
 - CI, şema doğrulaması veya yerel test tek başına kaynak kökenini, bağımsız denetimi, canlı sistemi ya da PATRON kabulünü kanıtlamaz.
+
+## F-AUDIT-04 — Scope omission protection
+
+- Doğrudan `required:false` düşürme yolu önceki HEAD'de engellendi.
+- Yeni düzeltme, zorunlu check kimliklerini rapordan bağımsız scope manifestine bağlar; validator eksik/fazla/tekrarlı kimlikleri reddeder.
+- PR #1 Base SHA'sında manifest bulunmadığından `contracts/audit-scope-manifests/pr-1-bootstrap.json` yalnız PATRON açıkça kendi SHA-256 özetini onayladıktan sonra harici güven kaynağı olabilir.
+- PATRON digest onayı ve yeni HEAD için bağımsız re-AUDIT alınmadan F-AUDIT-04 kapalı sayılmaz; PR #1 merge edilmez.
