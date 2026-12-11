@@ -41,7 +41,7 @@
 - PATRON'un ön onay yorumu [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178), yalnız PR #3 kapsamındaki belirtilen tools/tests/workflow/GitHub adapter yollarını kapsıyor.
 - GitHub API tabanlı PATRON onayı doğrulaması `adapters/github/patron_approval.py` dosyasına taşındı; genel validator bu adapter'ı çağırıyor.
 - PR #1'e özel `verify_pr1_patron_manifest_cli.py` ve workflow step'i kaldırıldı; workflow'dan artık gerekmeyen `issues: read` izni çıkarıldı.
-- Adapter transport için yeni birim testleri eklendi; CI ve formal bağımsız AUDIT bu güncel HEAD'de henüz bekleniyor.
+- Adapter transport için yeni birim testleri eklendi. PR #3'ün güncel CI sonucu ve SHA bağları GitHub PR Checks/Actions kayıtlarından doğrulanır; eski HEAD kanıtı yeni commit için kullanılmaz. Bu PR için katkıda bulunmamış AUDITOR oturumunun bağımsız denetimi beklenmektedir.
 
 ## F-AUDIT-04 — PR #1 scope omission
 PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.
