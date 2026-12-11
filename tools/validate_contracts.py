@@ -130,7 +130,7 @@ def fetch_github_json(url: str) -> dict[str, Any]:
 
 
 def approval_bullet(body: str, label: str) -> str | None:
-    match = re.search(rf"(?m)^- {re.escape(label)}: \x60([^\x60]+)\x60\\s*$", body)
+    match = re.search(rf"(?m)^- {re.escape(label)}: \x60([^\x60]+)\x60\s*$", body)
     return match.group(1) if match else None
 
 
@@ -193,13 +193,13 @@ def verify_github_patron_approval(
     approved_path = approval_bullet(body, "Manifest")
     approved_digest = approval_bullet(body, "SHA-256")
     approved_repository = approval_bullet(body, "Repository")
-    approved_pull_request = re.search(r"(?m)^- Pull Request: #([1-9][0-9]*)\\s*$", body)
+    approved_pull_request = re.search(r"(?m)^- Pull Request: #([1-9][0-9]*)\s*$", body)
     approved_base_sha = approval_bullet(body, "Base SHA")
 
     if (
         not approved_path
         or approved_path.startswith("/")
-        or "\\\\" in approved_path
+        or "\\" in approved_path
         or ".." in Path(approved_path).parts
         or not approved_path.startswith("contracts/audit-scope-manifests/")
         or "fixture" in approved_path.casefold()
