@@ -16,15 +16,20 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: DEV teknik bakım uygulanıyor — PR #3; CI ve bağımsız AUDIT bekliyor**
+**Durum: PR #3 teknik bakım uygulandı; ilk bağımsız AUDIT KALDI; düzeltmelerden sonra güncel HEAD'de re-AUDIT bekliyor**
 
-PR #3'ün mevcut kapsamı yalnız dokümantasyondur. Aşağıdaki kod/workflow/adaptör görevleri, PATRON bu PR URL'sinde dosya ve kapsamı açıkça onaylamadan başlatılmayacaktır.
+PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir. Dolayısıyla PR #3 yalnızca dokümantasyon PR'ı değildir ve teknik değişikliklerin ön onay beklediği şeklinde yorumlanmamalıdır.
 
 - [x] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
 - [x] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
 - [x] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
+- [x] İlk PR #3 CI kanıtını tam SHA ile kaydet: HEAD `9feb54664b2ce8c293e2bce43d661174194df0a4`, Run `48824220065`.
+- [x] İlk bağımsız AUDIT'i gerçekleştir; bu tam HEAD için sonuç `KALDI` olarak raporlandı.
+- [x] AUDIT'in K2 bulgusunu düzelt: Ruff ve compileall kapsamına `adapters/` dizinini ekle.
+- [x] AUDIT'in belge tutarlılığı bulgusunu düzelt: CHANGELOG/ROADMAP içindeki eski kapsam ifadelerini güncelle.
+- [ ] Düzeltme commit'inin CI, artifact ve test kanıtını yeni HEAD SHA ile kaydet.
+- [ ] Yeni HEAD üzerinde bağımsız re-AUDIT tamamla ve PATRON kabuline sun.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA ve açık işler ile güncelle.
-- [ ] PR #3 için CI, artifact ve bağımsız AUDIT kanıtını tam SHA ile kaydet.
 
 ## Aşama 2 — Kaynak kökeni ve arşiv kurtarma
 **Durum: Kaynak girdisi bekliyor**

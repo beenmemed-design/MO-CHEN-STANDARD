@@ -1,7 +1,7 @@
 # MO CHEN STANDARD — Durum Kaydı
 
 **Güncelleme:** 2026-12-11 | **Sürüm:** 0.1.0-mvp-draft  
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 teknik bakım uygulanıyor; CI ve bağımsız AUDIT bekleniyor  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 düzeltmeleri uygulanıyor; yeni HEAD CI ve bağımsız re-AUDIT bekleniyor  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
 **PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
@@ -37,20 +37,24 @@
 - **İki pilot:** Hedefleri PATRON seçecek; Pilot 2, Pilot 1'den farklı teknoloji yığınında olacak.
 - **Dağıtım/işletim:** Tüketici repo kurulum, sürüm sabitleme, güncelleme, geri alma, SHA-256 envanteri ve canlı doğrulama akışları pilotlarda kanıtlanmalı.
 
-## PR #3 — Teknik bakım
-- PATRON'un ön onay yorumu [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178), yalnız PR #3 kapsamındaki belirtilen tools/tests/workflow/GitHub adapter yollarını kapsıyor.
+## PR #3 — Teknik bakım ve bağımsız AUDIT
+- PATRON'un teknik kapsam ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178), Base SHA `5b0a4dcd1e7034605c2990596254dec2b98c20a7` üzerinde belirtilen korumalı tools/tests/workflow/GitHub adapter yollarını kapsıyor.
+- PATRON'un PR #3 harici audit scope manifest digest onayı [#7627216004](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7627216004) ile verildi. Manifest SHA-256: `1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af`.
 - GitHub API tabanlı PATRON onayı doğrulaması `adapters/github/patron_approval.py` dosyasına taşındı; genel validator bu adapter'ı çağırıyor.
 - PR #1'e özel `verify_pr1_patron_manifest_cli.py` ve workflow step'i kaldırıldı; workflow'dan artık gerekmeyen `issues: read` izni çıkarıldı.
-- Adapter transport için yeni birim testleri eklendi. PR #3'ün güncel CI sonucu ve SHA bağları GitHub PR Checks/Actions kayıtlarından doğrulanır; eski HEAD kanıtı yeni commit için kullanılmaz. Bu PR için katkıda bulunmamış AUDITOR oturumunun bağımsız denetimi beklenmektedir.
+- İlk bağımsız AUDIT, HEAD `9feb54664b2ce8c293e2bce43d661174194df0a4` üzerinde **KALDI** kararı verdi. K2 lint/compile kapsamı `adapters/` dizinini dışarıda bırakıyordu; CHANGELOG/ROADMAP içindeki iki ifade de mevcut teknik kapsamla çelişiyordu.
+- Bu düzeltme commit'i Ruff ve compileall kapsamına `adapters/` dizinini ekler, belge tutarsızlıklarını giderir ve PR açıklamasındaki manifest onay metnini yeniler.
+- Düzeltme commit'inin CI/artifact kanıtı ve yeni HEAD üzerinde bağımsız re-AUDIT henüz tamamlanmadı. Eski HEAD'in CI ve AUDIT kanıtları yeni HEAD için geçerli değildir.
 
 ## F-AUDIT-04 — PR #1 scope omission
 PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.
 
 ## Devam sırası
-1. PR #3 güncel HEAD için CI, artifact ve bağımsız AUDIT kanıtını tamamla; PATRON kabulini bekle.
-2. Kaynak arşivlerini gerçek girdilerden kurtar; dosya envanteri ve SHA-256 üret.
-3. F-06 güven sınırını Pilot 1 öncesinde çöz; F-AUDIT-03 için sabitlenmiş ve doğrulanabilir tedarik zinciri kanıtı oluştur.
-4. PATRON'un belirlediği iki farklı teknoloji yığınındaki gerçek pilotu tamamla.
-5. Kurulum/güncelleme/rollback, güvenlik, dokümantasyon ve işletim kabul kriterleri geçmeden 1.0.0 yayımlama.
+1. PR #3 düzeltme HEAD'i için CI, artifact ve test kanıtını kaydet; katkı vermemiş bağımsız oturumda re-AUDIT yaptır.
+2. Re-AUDIT sonucu ve kanıtları PATRON'a sun; nihai kabul/merge kararı PATRON'a aittir.
+3. Kaynak arşivlerini gerçek girdilerden kurtar; dosya envanteri ve SHA-256 üret.
+4. F-06 güven sınırını Pilot 1 öncesinde çöz; F-AUDIT-03 için sabitlenmiş ve doğrulanabilir tedarik zinciri kanıtı oluştur.
+5. PATRON'un belirlediği iki farklı teknoloji yığınındaki gerçek pilotu tamamla.
+6. Kurulum/güncelleme/rollback, güvenlik, dokümantasyon ve işletim kabul kriterleri geçmeden 1.0.0 yayımlama.
 
 **Son durum:** PR #1 birleşti; bu depo hâlâ taslak standarttır. 1.0.0, canlı sistem veya genel üretim hazırlığı iddiası yoktur.
