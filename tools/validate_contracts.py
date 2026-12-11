@@ -129,6 +129,16 @@ def fetch_github_json(url: str) -> dict[str, Any]:
     return payload
 
 
+def is_canonical_approved_manifest_path(value: str | None) -> bool:
+    if not isinstance(value, str) or "fixture" in value.casefold():
+        return False
+    return re.fullmatch(
+        r"contracts/audit-scope-manifests/[a-z0-9]+(?:-[a-z0-9]+)*\.json",
+        value,
+        flags=re.ASCII,
+    ) is not None
+
+
 def approval_bullet(body: str, label: str) -> str | None:
     match = re.search(rf"(?m)^- {re.escape(label)}: \x60([^\x60]+)\x60\s*$", body)
     return match.group(1) if match else None
@@ -196,15 +206,11 @@ def verify_github_patron_approval(
     approved_pull_request = re.search(r"(?m)^- Pull Request: #([1-9][0-9]*)\s*$", body)
     approved_base_sha = approval_bullet(body, "Base SHA")
 
-    if (
-        not approved_path
-        or approved_path.startswith("/")
-        or "\\" in approved_path
-        or ".." in Path(approved_path).parts
-        or not approved_path.startswith("contracts/audit-scope-manifests/")
-        or "fixture" in approved_path.casefold()
-    ):
-        raise ValueError("PATRON approval does not identify an allowed audit-scope manifest path")
+    if not is_canonical_approved_manifest_path(approved_path):
+        raise ValueError(
+            "PATRON approval must name one canonical repository-relative .json manifest path "
+            "under contracts/audit-scope-manifests/"
+        )
     if approved_digest != expected_sha256:
         raise ValueError("PATRON GitHub comment does not approve the supplied manifest SHA-256")
     if approved_repository != repository:

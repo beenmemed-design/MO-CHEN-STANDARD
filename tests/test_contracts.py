@@ -354,6 +354,32 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         with patch("validate_contracts.urllib.request.urlopen", side_effect=fake_urlopen):
             return trusted_scope_context_from_args(args, {})
 
+    def test_external_mode_rejects_noncanonical_approved_manifest_paths(self):
+        invalid_bullets = [
+            "- Manifest: ``",
+            "- Manifest: `contracts/audit-scope-manifests/`",
+            "- Manifest: `contracts/audit-scope-manifests/not-a-manifest.md`",
+            "- Manifest: `contracts/audit-scope-manifests/../pr-1-bootstrap.json`",
+            "- Manifest: `contracts//audit-scope-manifests/pr-1-bootstrap.json`",
+            "- Manifest: `contracts/audit-scope-manifests//pr-1-bootstrap.json`",
+            "- Manifest: `contracts/audit-scope-manifests/nested/pr-1-bootstrap.json`",
+            "- Manifest: `contracts/audit-scope-manifests/pr-1-bootstrap.json/`",
+            "- Manifest: `contracts/audit-scope-manifests/pr-1.fixture.json`",
+            "- Manifest: `contracts\\\\audit-scope-manifests\\\\pr-1-bootstrap.json`",
+            "- Manifest: `contracts/audit-scope-manifests/pr-1-bootstrap.JSON`",
+        ]
+        original_bullet = (
+            "- Manifest: `contracts/audit-scope-manifests/pr-1-bootstrap.json`"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "approved-manifest.json"
+            external_copy.write_bytes(self.raw)
+            for invalid_bullet in invalid_bullets:
+                with self.subTest(invalid_bullet=invalid_bullet):
+                    body = self.APPROVAL_BODY.replace(original_bullet, invalid_bullet)
+                    with self.assertRaisesRegex(ValueError, "canonical repository-relative"):
+                        self.run_external(self.args_for(external_copy), body=body)
+
     def test_external_mode_accepts_exact_repository_owner_approval(self):
         with tempfile.TemporaryDirectory() as directory:
             external_copy = Path(directory) / "approved-manifest.json"

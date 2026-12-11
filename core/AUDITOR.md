@@ -81,7 +81,7 @@ python tools/validate_contracts.py --file audit-report.json \
 
 Digest ve onay referansı AUDIT raporundan/PR içeriğinden türetilmez. Statik fixture manifestleri yalnız test içindir.
 
-Harici manifest modu, yalnızca komut satırında digest ve URL verilmesine güvenmez. Manifest kopyası repository checkout dışında olmalı; doğrulayıcı GitHub API üzerinden tam yorum kimliğini, yorumun repository owner tarafından yazıldığını, OWNER ilişkilendirmesini, PR/repository/Base SHA bağını ve yorum gövdesindeki manifest yolu ile SHA-256 onayını doğrular. Ağ/API doğrulaması başarısızsa işlem kapalı kalır. Fixture dosyaları harici güven kaynağı olarak kabul edilmez.
+Harici manifest modu, yalnızca komut satırında digest ve URL verilmesine güvenmez. Manifest kopyası repository checkout dışında olmalı; doğrulayıcı GitHub API üzerinden tam yorum kimliğini, yorumun repository owner tarafından yazıldığını, OWNER ilişkilendirmesini, PR/repository/Base SHA bağını ve yorum gövdesindeki manifest yolu ile SHA-256 onayını doğrular. Yorumdaki Manifest alanı tam olarak tek dosya bileşeni içeren `contracts/audit-scope-manifests/<lowercase-kebab-case>.json` biçiminde kanonik bir repository-relative yol olmalıdır; boş dosya adı, dizin yolu, alt dizin, traversal/nokta segmenti, ters eğik çizgi, farklı uzantı/büyük harf ve fixture adı reddedilir. Ağ/API doğrulaması başarısızsa işlem kapalı kalır. Fixture dosyaları harici güven kaynağı olarak kabul edilmez.
 
 PR #1 bootstrap manifestini denetlemeden önce onaylı dosya baytlarını checkout dışına kopyala:
 
