@@ -2,7 +2,7 @@
 
 **Bağımsız yazılım mühendisliği, geliştirme yönetişimi ve kanıt standardı.**
 
-> **Durum:** İlk uygulanabilir çekirdek taslağı — PATRON onayı ve GitHub pilotu bekliyor.  
+> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; pilot öncesi bakım, kaynak kurtarma ve güven sınırı işleri sürüyor.  
 > **Sürüm:** 0.1.0-mvp-draft
 
 MO CHEN, insan proje sahibinin doğal dilde verdiği hedefleri gereksinime, mimari plana, doğrulanabilir koda ve kontrollü yayına dönüştüren projelerden bağımsız bir standarttır.
@@ -28,6 +28,7 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 
 ## Depo haritası
 - `AGENTS.md`: Kısa ajan giriş kapısı.
+- `ROADMAP.md`: PR #1 sonrası aşamalar ve 1.0.0 kabul kapıları.
 - `core/`: Beş bağlayıcı belge.
 - `contracts/`: Test özeti ve denetim raporu sözleşmeleri.
 - `tools/`: Doğrulayıcılar.
@@ -55,4 +56,4 @@ python tools/validate_contracts.py
 python -m unittest discover -s tests -v
 ~~~
 
-Bu taslak 2.1.2'nin kayıpsız aktarımı veya v0.2'nin onaylanmış devamı değildir. Kaynak kurtarma durumu STATUS.md içindedir. PATRON onayı ve gerçek pilot tamamlanmadan 1.0/üretime hazır iddiası yapılmaz.
+Bu taslak 2.1.2'nin kayıpsız aktarımı veya v0.2'nin onaylanmış devamı değildir. Kaynak kurtarma durumu STATUS.md ve ROADMAP.md içinde izlenir. F-06 güven sınırı çözülmeden Pilot 1 başlatılmaz; iki gerçek pilot tamamlanmadan 1.0/üretime hazır iddiası yapılmaz.

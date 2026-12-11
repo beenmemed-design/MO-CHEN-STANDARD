@@ -1,5 +1,13 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — PR #2 bakım çalışması (2026-12-11)
+- PR #1, merge commit `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ile PATRON tarafından main dalına birleştirildi.
+- PR #1'e özel canlı GitHub API smoke testi ve yalnız ona ait workflow adımı kalıcı quality-gate'den kaldırılıyor.
+- PATRON onayı için GitHub API erişimi `adapters/github/` içine taşınıyor; genel contract validator sağlayıcıya özgü ağ kodundan ayrılıyor.
+- `ROADMAP.md` eklendi; kaynak kurtarma, F-06, F-AUDIT-03, iki pilot ve 1.0.0 kabul kapıları sıralandı.
+- `STATUS.md`, README ve yapısal doğrulama testleri güncellendi.
+
+
 ## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
 - Pilot 2'nin teknoloji yığını PATRON seçimine bırakıldı ve Pilot 1'den farklı olma şartı netleştirildi.
 - Dependabot pip izlemesi depo kökü `/` ve `/contracts` için ayrı girdilerle tanımlandı; GitHub Actions bağımlılık izlemesi korundu.

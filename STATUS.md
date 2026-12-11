@@ -1,47 +1,50 @@
 # MO CHEN STANDARD — Durum Kaydı
 
-**Güncelleme:** 2026-12-10 | **Sürüm:** 0.1.0-mvp-draft
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **PR:** #1 — açık, taslak, merge edilmedi.
-**Dal:** codex/bootstrap-moch-en-mvp-20261208 | **Base:** 0bd4dcba7643980f43a287a5a26430a1eaad3c42
+**Güncelleme:** 2026-12-11 | **Sürüm:** 0.1.0-mvp-draft  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #2 bakım çalışması  
+**PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
+**PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
+**PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
+
+## Son doğrulanan PR #1 kanıtı
+- PR #1, 2026-12-11 tarihinde PATRON tarafından Squash & Merge ile `main` dalına alındı.
+- Güncel PR HEAD için CI Run [48801983437](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/48801983437) tamamlandı ve başarılı oldu.
+- Python 3.11 ve 3.14.10 uyumluluk işleri başarılı; her iki matriste 100/100 test geçti, başarısız/atlanan test yok.
+- PR #1 için PATRON'un onayladığı bootstrap scope manifesti: `contracts/audit-scope-manifests/pr-1-bootstrap.json`; SHA-256 `82e241aa4300d66e4d00fadef60e86ff6b577d2707ac000c8fba59d9198c68e3`. Bu onay manifest kapsamı/digest ankrajıdır; genel veya sonraki PR'lar için otomatik onay değildir.
+- PR #1'e özel canlı GitHub API smoke testi yalnız bu bootstrap doğrulaması içindi; PR #1 birleştikten sonra kalıcı CI'dan kaldırılması bakım işidir.
 
 ## PATRON kararları
-- **4-A:** PR #1 için tek seferlik kuruluş denetimi istisnası; Base SHA'da bulunmayan kural geriye dönük uygulanamaz. Karar: decisions/ADR-0002-bootstrap-exception-and-protected-paths.md.
+- **4-A:** Yalnız PR #1 için tek seferlik kuruluş denetimi istisnası; Base SHA'da bulunmayan kural geriye dönük uygulanamaz. Karar: `decisions/ADR-0002-bootstrap-exception-and-protected-paths.md`.
 - **5-A:** Korumalı alan değişiklikleri PATRON ön onayı, Base SHA diff incelemesi, CI kanıtı ve PATRON merge kararı gerektirir.
 
-## Amaç ve bağımsızlık
+## Amaç ve bağlayıcı ilkeler
 - Standart proje, ürün, depo ve teknoloji yığınından bağımsızdır; tüketici projenin kodu ve özel kuralları CORE'a taşınmaz.
-- Pilot hedeflerini PATRON seçer; Pilot 1 ve Pilot 2 farklı teknoloji yığınlarında gerçek projeler olmalıdır.
+- CORE yalnız beş bağlayıcı belge içerir: ANAYASA, PLANCI, DEV, AUDITOR, RELEASE-OPERATIONS.
+- PATRON doğal dil kullanır; DEV merge/release/deploy yapmaz; DEV kendi katkısını bağımsız denetleyemez.
+- CI, bağımsız AUDIT, PATRON kabulü, merge, release ve canlı doğrulama ayrı kanıtlardır.
+- İki gerçek tüketici projede farklı teknoloji yığınlarıyla pilot tamamlanmadan 1.0.0 veya üretime hazır iddiası yapılmaz.
 
-## GitHub ve bağımlılık güvenliği
-- protect-main Ruleset (ID 29131508) 2026-12-09 tarihinde API ile doğrulandı: active, main hedefli, bypass listesi boş.
-- PR ve quality-gate zorunlu; dal güncelliği aranıyor; deletion ve force-push engelli; tek merge yöntemi squash.
-- Dependabot pip izlemesi / ve /contracts; GitHub Actions izlemesi / dizinindedir.
-- contracts/requirements.in sürümlü kaynak girdisidir; requirements.txt tam SHA-256 hash kilidi içerir. CI --require-hashes ve pip-audit kullanır.
-- Python desteği 3.11+'dır; CI uyumluluk matrisi 3.11 ve 3.14.10 sürümlerini sınar.
+## GitHub yönetişimi
+- `protect-main` Ruleset (ID `29131508`) aktif; varsayılan dalı hedefliyor, bypass listesi boş.
+- PR zorunlu, `quality-gate` zorunlu ve strict, force-push/branch deletion engelli, yalnız Squash Merge açık.
+- GitHub Ruleset'in zorunlu review sayısı şu anda **0**; bu ayar bağımsız denetimi otomatik olarak zorunlu kılmaz. PATRON ve AUDITOR süreç gereği ayrı kalır.
+- Public görünürlük dış AI araçlarına write/admin yetkisi vermez.
 
-## Denetim ve CI
-- Google AI Studio Build'in 2026-12-09 tarihli 5007ef3 incelemesi danışmanlık/teknik gözlemdir; formal bağımsız AUDIT değildir ve tam rapor depoda arşivli değildir.
-- Güncel PR HEAD, katkıda bulunmamış ayrı bir AUDITOR oturumu tarafından yeniden denetlenmelidir.
-- CI başarısı formal AUDIT veya PATRON kabulü değildir. Her yeni commit önceki HEAD'in CI/AUDIT kanıtını geçersiz kılar; kanıtlar tam SHA ile eşleştirilir.
+## Açık teknik işler
+- **F-06 — YÜKSEK / Pilot 1 ön koşulu:** PR tarafından değiştirilemeyen, ayrı ve sabitlenmiş güvenilir CI/quality-gate kaynağı tasarlanıp doğrulanmalı.
+- **F-AUDIT-03 — ORTA:** `pypa/gh-action-pip-audit` Action'ının kendi iç runtime bağımlılıkları, proje `contracts/requirements.txt` hash kilidiyle kapsanmıyor. Action SHA pin'i tek başına bu iç paket kurulumunu hash-kilitlemez. Çözüm ve kanıt 1.0.0 güvenlik kabulüne eklenmeli.
+- **Kaynak kurtarma:** Depoda `source-2.1.2/README.md` ve `draft-v0.2/README.md` yalnız açıklama/yer tutucu olarak mevcut; 2.1.1 tam kaynak paketi, 2.1.2'nin kayıpsız 18 dosyası ve v0.2 ZIP içeriği depoya aktarılmış ve hash doğrulanmış değildir. Kaynak sağlanmadan arşiv tamamlanmış sayılamaz.
+- **İki pilot:** Hedefleri PATRON seçecek; Pilot 2, Pilot 1'den farklı teknoloji yığınında olacak.
+- **Dağıtım/işletim:** Tüketici repo kurulum, sürüm sabitleme, güncelleme, geri alma, SHA-256 envanteri ve canlı doğrulama akışları pilotlarda kanıtlanmalı.
 
-## Pilot öncesi zorunluluk ve kaynak kurtarma
-- **F-06:** PR'ın değiştiremediği ayrı ve sabitlenmiş güvenilir CI/quality-gate kaynağı Pilot 1 başlamadan önce tamamlanmalıdır.
-- 2.1.1'in 18 dosyalık tam paketi konuşma arşivindedir; depoya aktarılmamış ve hash doğrulaması yapılmamıştır.
-- 2.1.2'nin kayıpsız 18 dosyalık paketi doğrulanmadı; v0.2 ZIP çalışma arşivindedir ve GitHub'a aktarılmadı.
+## F-AUDIT-04 — PR #1 scope omission
+PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.
 
-## Açık işler
-1. 2.1.2 ve v0.2 kaynaklarını kayıpsız kurtar; envanter/hash doğrulamasını tamamla.
-2. F-06 güvenilir CI kaynağı ayrımını Pilot 1 öncesinde tamamla.
-3. PATRON iki farklı teknoloji yığınındaki pilotları seçsin; adaptörleri gerçek projelerde doğrula.
-4. Güncel HEAD için bağımsız delta AUDIT al; merge kararı PATRON'a aittir.
+## Devam sırası
+1. PR #2 bakım değişikliklerini bağımsız denetime hazırla ve PATRON kabulüne sun.
+2. Kaynak arşivlerini gerçek girdilerden kurtar; dosya envanteri ve SHA-256 üret.
+3. F-06 güven sınırını Pilot 1 öncesinde çöz; F-AUDIT-03 için sabitlenmiş ve doğrulanabilir tedarik zinciri kanıtı oluştur.
+4. PATRON'un belirlediği iki farklı teknoloji yığınındaki gerçek pilotu tamamla.
+5. Kurulum/güncelleme/rollback, güvenlik, dokümantasyon ve işletim kabul kriterleri geçmeden 1.0.0 yayımlama.
 
-## Sürüm ilkesi
-- İki gerçek pilot, kaynak kurtarma, güvenlik ve dağıtım gereksinimleri tamamlanmadan 1.0.0 yayımlanmaz.
-- CI, şema doğrulaması veya yerel test tek başına kaynak kökenini, bağımsız denetimi, canlı sistemi ya da PATRON kabulünü kanıtlamaz.
-
-## F-AUDIT-04 — Scope omission protection
-
-- Doğrudan `required:false` düşürme yolu önceki HEAD'de engellendi.
-- Yeni düzeltme, zorunlu check kimliklerini rapordan bağımsız scope manifestine bağlar; validator eksik/fazla/tekrarlı kimlikleri reddeder.
-- PR #1 Base SHA'sında manifest bulunmadığından `contracts/audit-scope-manifests/pr-1-bootstrap.json` yalnız PATRON açıkça kendi SHA-256 özetini onayladıktan sonra harici güven kaynağı olabilir.
-- PATRON digest onayı ve yeni HEAD için bağımsız re-AUDIT alınmadan F-AUDIT-04 kapalı sayılmaz; PR #1 merge edilmez.
+**Son durum:** PR #1 birleşti; bu depo hâlâ taslak standarttır. 1.0.0, canlı sistem veya genel üretim hazırlığı iddiası yoktur.
