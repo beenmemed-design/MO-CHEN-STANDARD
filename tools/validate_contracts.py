@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from adapters.github.patron_approval import verify_github_patron_approval
+from adapters.github.patron_approval import verify_github_patron_approval  # noqa: E402
 CONTRACTS = ROOT / "contracts"
 AUDIT_SCOPE_SCHEMA = CONTRACTS / "audit-scope-manifest.schema.json"
 SCHEMAS = {
