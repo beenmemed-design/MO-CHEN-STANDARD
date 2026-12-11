@@ -2,10 +2,10 @@
 
 ## 0.1.0-mvp-draft — PR #3 dokümantasyon bakımı (2026-12-11)
 - PR #1, merge commit `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ile PATRON tarafından main dalına birleştirildi.
-- PR #1'e özel canlı GitHub API smoke testi ve yalnız ona ait workflow adımı kalıcı quality-gate'den kaldırılıyor.
-- PATRON onayı için GitHub API erişimi `adapters/github/` içine taşınıyor; genel contract validator sağlayıcıya özgü ağ kodundan ayrılıyor.
+- PR #1'e özel canlı GitHub API smoke testinin ve yalnız ona ait workflow adımının kaldırılması sonraki teknik bakım kapsamına alındı; korumalı dosya değişikliği için PATRON ön onayı bekleniyor.
+- GitHub API / PATRON onay doğrulamasının `adapters/github/` içine taşınması planlandı; PR #3'te henüz uygulanmadı.
 - `ROADMAP.md` eklendi; kaynak kurtarma, F-06, F-AUDIT-03, iki pilot ve 1.0.0 kabul kapıları sıralandı.
-- `STATUS.md`, README ve yapısal doğrulama testleri güncellendi.
+- PR #3 yalnız README, STATUS, CHANGELOG ve ROADMAP dokümantasyonunu güncelliyor.
 
 
 ## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
