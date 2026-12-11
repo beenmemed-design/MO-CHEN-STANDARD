@@ -1,7 +1,7 @@
 # MO CHEN STANDARD — Durum Kaydı
 
 **Güncelleme:** 2026-12-11 | **Sürüm:** 0.1.0-mvp-draft  
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 düzeltmeleri uygulanıyor; yeni HEAD CI ve bağımsız re-AUDIT bekleniyor  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 düzeltmeleri uygulandı; kod düzeltmesi CI başarılı; güncel HEAD bağımsız re-AUDIT bekleniyor  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
 **PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
@@ -43,8 +43,10 @@
 - GitHub API tabanlı PATRON onayı doğrulaması `adapters/github/patron_approval.py` dosyasına taşındı; genel validator bu adapter'ı çağırıyor.
 - PR #1'e özel `verify_pr1_patron_manifest_cli.py` ve workflow step'i kaldırıldı; workflow'dan artık gerekmeyen `issues: read` izni çıkarıldı.
 - İlk bağımsız AUDIT, HEAD `9feb54664b2ce8c293e2bce43d661174194df0a4` üzerinde **KALDI** kararı verdi. K2 lint/compile kapsamı `adapters/` dizinini dışarıda bırakıyordu; CHANGELOG/ROADMAP içindeki iki ifade de mevcut teknik kapsamla çelişiyordu.
-- Bu düzeltme commit'i Ruff ve compileall kapsamına `adapters/` dizinini ekler, belge tutarsızlıklarını giderir ve PR açıklamasındaki manifest onay metnini yeniler.
-- Düzeltme commit'inin CI/artifact kanıtı ve yeni HEAD üzerinde bağımsız re-AUDIT henüz tamamlanmadı. Eski HEAD'in CI ve AUDIT kanıtları yeni HEAD için geçerli değildir.
+- Düzeltme commit'i `8b5a06e87830d110969c60561bd97917860ddf72`, Ruff ve compileall kapsamına `adapters/` dizinini ekledi ve belge tutarsızlıklarını giderdi.
+- Bu kod düzeltme commit'i için CI Run [48859826093](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/48859826093) başarılı oldu: Python 3.11, Python 3.14.10 ve quality-gate job'larının tamamı başarılı; 104/104 test geçti, başarısız/atlanan test yok.
+- CI artifact `16562252502` (`mo-chen-test-summary`) SHA-256: `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`. Artifact içindeki `test-summary.json` ve `unit-test-results.json` sayaçları eşleşiyor.
+- Bu CI kanıtı yalnız kod düzeltme HEAD'i içindir. Bundan sonraki doküman güncellemesi yeni HEAD oluşturur; son HEAD için CI ve bağımsız re-AUDIT ayrıca doğrulanmalıdır.
 
 ## F-AUDIT-04 — PR #1 scope omission
 PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.

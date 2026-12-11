@@ -27,7 +27,7 @@ PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Koru
 - [x] İlk bağımsız AUDIT'i gerçekleştir; bu tam HEAD için sonuç `KALDI` olarak raporlandı.
 - [x] AUDIT'in K2 bulgusunu düzelt: Ruff ve compileall kapsamına `adapters/` dizinini ekle.
 - [x] AUDIT'in belge tutarlılığı bulgusunu düzelt: CHANGELOG/ROADMAP içindeki eski kapsam ifadelerini güncelle.
-- [ ] Düzeltme commit'inin CI, artifact ve test kanıtını yeni HEAD SHA ile kaydet.
+- [x] Kod düzeltme HEAD `8b5a06e87830d110969c60561bd97917860ddf72` için CI/artifact kanıtını kaydet: Run `48859826093` success; 104/104 test; artifact `16562252502`, SHA-256 `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`.
 - [ ] Yeni HEAD üzerinde bağımsız re-AUDIT tamamla ve PATRON kabuline sun.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA ve açık işler ile güncelle.
 

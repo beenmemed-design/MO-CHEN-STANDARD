@@ -7,7 +7,7 @@
 - PR #1'e özel canlı GitHub API smoke test dosyası ve workflow adımı kaldırıldı; artık gerekmeyen `issues: read` izni çıkarıldı.
 - GitHub adapter transport testleri eklendi; yapı doğrulayıcısı ROADMAP, adapter paketi, modül ve yeni testi zorunlu kontrol listesine aldı.
 - İlk bağımsız PR #3 AUDIT'i, tam olarak HEAD `9feb54664b2ce8c293e2bce43d661174194df0a4` üzerinde `KALDI` sonucu verdi. Bulgular: lint/compile kapsamının `adapters/` dizinini dışarıda bırakması ve CHANGELOG/ROADMAP içindeki bayat kapsam ifadeleri.
-- Bu bakım commit'i Ruff ve compileall kapsamına `adapters/` dizinini ekler; CHANGELOG, ROADMAP, STATUS ve PR açıklamasındaki eski durum ifadelerini düzeltir. Yeni HEAD için CI ve bağımsız re-AUDIT ayrıca gereklidir.
+- Düzeltme commit'i `8b5a06e87830d110969c60561bd97917860ddf72` Ruff ve compileall kapsamına `adapters/` dizinini ekledi ve belge tutarsızlıklarını giderdi. CI Run `48859826093` başarılı oldu; Python 3.11/3.14.10 ve quality-gate job'ları geçti, 104/104 test çalıştı. Artifact `16562252502`, SHA-256 `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`. Sonraki HEAD değişiklikleri için yeni CI ve bağımsız re-AUDIT gerekir.
 - F-06 güven sınırı ve F-AUDIT-03 Action runtime bağımlılıklarının hash kilidi açık kalır; bu PR bunları kapatmaz.
 
 ## 0.1.0-mvp-draft — 2026-12-10 (PR #1 bağımsız AUDIT düzeltmeleri)
