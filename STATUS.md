@@ -41,7 +41,7 @@
 PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.
 
 ## Devam sırası
-1. PR #2 bakım değişikliklerini bağımsız denetime hazırla ve PATRON kabulüne sun.
+1. PR #3 dokümantasyon güncellemesini tamamla; korumalı teknik bakım için PR URL'sinde PATRON ön onayı al.
 2. Kaynak arşivlerini gerçek girdilerden kurtar; dosya envanteri ve SHA-256 üret.
 3. F-06 güven sınırını Pilot 1 öncesinde çöz; F-AUDIT-03 için sabitlenmiş ve doğrulanabilir tedarik zinciri kanıtı oluştur.
 4. PATRON'un belirlediği iki farklı teknoloji yığınındaki gerçek pilotu tamamla.
