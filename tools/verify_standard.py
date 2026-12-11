@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
-    "README.md", "AGENTS.md", "VERSION", "STATUS.md", "CHANGELOG.md",
+    "README.md", "ROADMAP.md", "AGENTS.md", "VERSION", "STATUS.md", "CHANGELOG.md",
     "core/ANAYASA.md", "core/PLANCI.md", "core/DEV.md", "core/AUDITOR.md",
     "core/RELEASE-OPERATIONS.md", "contracts/test-summary.schema.json",
     "contracts/audit-report.schema.json", "contracts/requirements.in", "contracts/requirements.txt",
