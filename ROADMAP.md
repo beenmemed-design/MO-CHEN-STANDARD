@@ -16,13 +16,13 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: PR #3 dokümantasyon taslağı; korumalı teknik değişiklikler PATRON ön onayı bekliyor**
+**Durum: DEV teknik bakım uygulanıyor — PR #3; CI ve bağımsız AUDIT bekliyor**
 
 PR #3'ün mevcut kapsamı yalnız dokümantasyondur. Aşağıdaki kod/workflow/adaptör görevleri, PATRON bu PR URL'sinde dosya ve kapsamı açıkça onaylamadan başlatılmayacaktır.
 
-- [ ] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
-- [ ] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
-- [ ] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
+- [x] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
+- [x] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
+- [x] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA ve açık işler ile güncelle.
 - [ ] PR #3 için CI, artifact ve bağımsız AUDIT kanıtını tam SHA ile kaydet.
 

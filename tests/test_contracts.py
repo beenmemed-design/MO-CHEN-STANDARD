@@ -351,7 +351,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         def fake_urlopen(request, timeout=15):
             return self.github_response(request.full_url, **response_options)
 
-        with patch("validate_contracts.urllib.request.urlopen", side_effect=fake_urlopen):
+        with patch("adapters.github.patron_approval.urllib.request.urlopen", side_effect=fake_urlopen):
             return trusted_scope_context_from_args(args, {})
 
     def test_external_mode_rejects_noncanonical_approved_manifest_paths(self):
