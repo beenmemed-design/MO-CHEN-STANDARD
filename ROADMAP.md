@@ -16,13 +16,13 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: DEV çalışması — PR #2**
+**Durum: DEV çalışması — PR #3**
 
 - [ ] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
 - [ ] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
 - [ ] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA ve açık işler ile güncelle.
-- [ ] PR #2 için CI, artifact ve bağımsız AUDIT kanıtını tam SHA ile kaydet.
+- [ ] PR #3 için CI, artifact ve bağımsız AUDIT kanıtını tam SHA ile kaydet.
 
 ## Aşama 2 — Kaynak kökeni ve arşiv kurtarma
 **Durum: Kaynak girdisi bekliyor**

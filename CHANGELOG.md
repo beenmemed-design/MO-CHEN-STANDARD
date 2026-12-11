@@ -1,6 +1,6 @@
 # Değişiklik Kaydı
 
-## 0.1.0-mvp-draft — PR #2 bakım çalışması (2026-12-11)
+## 0.1.0-mvp-draft — PR #3 dokümantasyon bakımı (2026-12-11)
 - PR #1, merge commit `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ile PATRON tarafından main dalına birleştirildi.
 - PR #1'e özel canlı GitHub API smoke testi ve yalnız ona ait workflow adımı kalıcı quality-gate'den kaldırılıyor.
 - PATRON onayı için GitHub API erişimi `adapters/github/` içine taşınıyor; genel contract validator sağlayıcıya özgü ağ kodundan ayrılıyor.
