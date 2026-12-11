@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+import urllib.request
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -109,43 +110,217 @@ def load_fixture_scope_context(scope: str) -> dict[str, Any]:
     return scope_manifest_context_from_bytes(path.read_bytes(), source="base_sha")
 
 
+def fetch_github_json(url: str) -> dict[str, Any]:
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "mo-chen-standard-audit-validator",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot verify PATRON approval through GitHub API: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("GitHub approval endpoint returned a non-object JSON response")
+    return payload
+
+
+def approval_bullet(body: str, label: str) -> str | None:
+    match = re.search(rf"(?m)^- {re.escape(label)}: \x60([^\x60]+)\x60\\s*$", body)
+    return match.group(1) if match else None
+
+
+def verify_github_patron_approval(
+    approval_reference: str,
+    manifest: dict[str, Any],
+    expected_sha256: str,
+) -> dict[str, Any]:
+    try:
+        parsed = urlsplit(approval_reference)
+        if (
+            parsed.scheme.lower() != "https"
+            or parsed.hostname != "github.com"
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.port is not None
+            or parsed.query
+        ):
+            raise ValueError("approval reference must be a canonical HTTPS github.com PR comment URL")
+    except ValueError as exc:
+        raise ValueError(f"invalid PATRON approval reference: {exc}") from exc
+
+    path_match = re.fullmatch(r"/([^/]+)/([^/]+)/pull/([1-9][0-9]*)", parsed.path)
+    comment_match = re.fullmatch(r"issuecomment-([1-9][0-9]*)", parsed.fragment)
+    if not path_match or not comment_match:
+        raise ValueError("approval reference must identify one GitHub pull-request issue comment")
+    owner, repository_name, pull_number_text = path_match.groups()
+    pull_number = int(pull_number_text)
+    comment_id = int(comment_match.group(1))
+    repository = f"{owner}/{repository_name}"
+
+    if repository != manifest.get("repository"):
+        raise ValueError("PATRON approval URL repository does not match the trusted manifest")
+    if manifest.get("pullRequest") is not None and manifest["pullRequest"] != pull_number:
+        raise ValueError("PATRON approval URL pull request does not match the trusted manifest")
+
+    api_root = f"https://api.github.com/repos/{owner}/{repository_name}"
+    repo_data = fetch_github_json(api_root)
+    if repo_data.get("full_name", "").lower() != repository.lower():
+        raise ValueError("GitHub repository identity does not match the approval reference")
+    repo_owner = repo_data.get("owner") or {}
+    if repo_owner.get("login", "").lower() != owner.lower():
+        raise ValueError("GitHub repository owner identity does not match the approval reference")
+
+    comment = fetch_github_json(f"{api_root}/issues/comments/{comment_id}")
+    if comment.get("id") != comment_id or comment.get("html_url") != approval_reference:
+        raise ValueError("GitHub comment identity does not match the exact approval reference")
+    expected_issue_url = f"{api_root}/issues/{pull_number}"
+    if comment.get("issue_url") != expected_issue_url:
+        raise ValueError("PATRON approval comment is not attached to the referenced pull request")
+    user = comment.get("user") or {}
+    if comment.get("author_association") != "OWNER":
+        raise ValueError("PATRON approval comment author is not associated as repository OWNER")
+    if repo_owner.get("type") == "User" and user.get("login", "").lower() != owner.lower():
+        raise ValueError("PATRON approval comment was not authored by the repository owner")
+
+    body = comment.get("body")
+    if not isinstance(body, str) or "**Karar:** ONAYLANDI" not in body:
+        raise ValueError("GitHub comment does not contain an explicit PATRON ONAYLANDI decision")
+    approved_path = approval_bullet(body, "Manifest")
+    approved_digest = approval_bullet(body, "SHA-256")
+    approved_repository = approval_bullet(body, "Repository")
+    approved_pull_request = re.search(r"(?m)^- Pull Request: #([1-9][0-9]*)\\s*$", body)
+    approved_base_sha = approval_bullet(body, "Base SHA")
+
+    if (
+        not approved_path
+        or approved_path.startswith("/")
+        or "\\\\" in approved_path
+        or ".." in Path(approved_path).parts
+        or not approved_path.startswith("contracts/audit-scope-manifests/")
+        or "fixture" in approved_path.casefold()
+    ):
+        raise ValueError("PATRON approval does not identify an allowed audit-scope manifest path")
+    if approved_digest != expected_sha256:
+        raise ValueError("PATRON GitHub comment does not approve the supplied manifest SHA-256")
+    if approved_repository != repository:
+        raise ValueError("PATRON GitHub comment repository does not match the manifest")
+    if not approved_pull_request or int(approved_pull_request.group(1)) != pull_number:
+        raise ValueError("PATRON GitHub comment pull request does not match the approval URL")
+    if manifest.get("baseSha") is not None and approved_base_sha != manifest["baseSha"]:
+        raise ValueError("PATRON GitHub comment Base SHA does not match the trusted manifest")
+
+    pull = fetch_github_json(f"{api_root}/pulls/{pull_number}")
+    base = pull.get("base") or {}
+    base_repo = base.get("repo") or {}
+    if pull.get("number") != pull_number or base_repo.get("full_name", "").lower() != repository.lower():
+        raise ValueError("referenced GitHub pull request identity is invalid")
+    if manifest.get("baseSha") is not None and base.get("sha") != manifest["baseSha"]:
+        raise ValueError("referenced GitHub pull request Base SHA does not match the trusted manifest")
+
+    return {
+        "reference": approval_reference,
+        "commentId": comment_id,
+        "author": user.get("login"),
+        "authorAssociation": comment.get("author_association"),
+        "manifestPath": approved_path,
+        "manifestSha256": approved_digest,
+    }
+
+
 def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, Any]) -> dict[str, Any] | None:
-    supplied = any(x is not None for x in (args.trusted_audit_scope_source,args.trusted_audit_scope_manifest,args.trusted_audit_scope_manifest_sha256,args.trusted_audit_scope_approval_reference,args.trusted_audit_base_sha))
+    supplied = any(
+        value is not None
+        for value in (
+            args.trusted_audit_scope_source,
+            args.trusted_audit_scope_manifest,
+            args.trusted_audit_scope_manifest_sha256,
+            args.trusted_audit_scope_approval_reference,
+            args.trusted_audit_base_sha,
+        )
+    )
     if not supplied:
         return None
-    source, location = args.trusted_audit_scope_source, args.trusted_audit_scope_manifest
+    source = args.trusted_audit_scope_source
+    location = args.trusted_audit_scope_manifest
     if not source or not location:
-        raise ValueError("audit report validation requires --trusted-audit-scope-source and --trusted-audit-scope-manifest")
+        raise ValueError(
+            "audit report validation requires --trusted-audit-scope-source and "
+            "--trusted-audit-scope-manifest"
+        )
+
     if source == "base_sha":
         base = args.trusted_audit_base_sha
-        if not base or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})",base):
+        if not base or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", base):
             raise ValueError("Base-SHA mode requires an independently verified --trusted-audit-base-sha")
         if (report.get("commits") or {}).get("baseSha") != base:
             raise ValueError("trusted Base SHA does not match report commits.baseSha")
-        path=Path(location)
+        path = Path(location)
         if path.is_absolute() or ".." in path.parts:
             raise ValueError("Base-SHA manifest path must be repository-relative and contain no '..'")
         try:
-            result=subprocess.run(["git","show",f"{base}:{location}"],cwd=ROOT,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-        except (OSError,subprocess.CalledProcessError) as exc:
+            result = subprocess.run(
+                ["git", "show", f"{base}:{location}"],
+                cwd=ROOT,
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except (OSError, subprocess.CalledProcessError) as exc:
             raise ValueError(f"cannot load manifest from Base SHA {base}: {exc}") from exc
         if args.trusted_audit_scope_manifest_sha256 or args.trusted_audit_scope_approval_reference:
             raise ValueError("Base-SHA mode does not accept external digest/approval arguments")
-        return scope_manifest_context_from_bytes(result.stdout,source="base_sha",trusted_base_sha=base)
+        return scope_manifest_context_from_bytes(
+            result.stdout,
+            source="base_sha",
+            trusted_base_sha=base,
+        )
+
     if source == "patron_approved_external":
-        expected=args.trusted_audit_scope_manifest_sha256
-        approval=args.trusted_audit_scope_approval_reference
-        if not expected or not re.fullmatch(r"[0-9a-f]{64}",expected):
+        expected = args.trusted_audit_scope_manifest_sha256
+        approval = args.trusted_audit_scope_approval_reference
+        if not expected or not re.fullmatch(r"[0-9a-f]{64}", expected):
             raise ValueError("external mode requires a separately approved manifest SHA-256")
         if not approval or not approval.strip():
             raise ValueError("external mode requires --trusted-audit-scope-approval-reference")
         if args.trusted_audit_base_sha:
             raise ValueError("external mode must not use --trusted-audit-base-sha")
+
         try:
-            raw=Path(location).read_bytes()
+            external_path = Path(location).expanduser().resolve(strict=True)
+        except OSError as exc:
+            raise ValueError(f"cannot resolve external manifest file: {exc}") from exc
+        repository_root = ROOT.resolve()
+        if external_path == repository_root or repository_root in external_path.parents:
+            raise ValueError(
+                "external manifest must be a separate file outside the repository checkout; "
+                "repository and fixture paths are not independent trust sources"
+            )
+        if not external_path.is_file():
+            raise ValueError("external audit scope manifest path must be a regular file")
+        try:
+            raw = external_path.read_bytes()
         except OSError as exc:
             raise ValueError(f"cannot read external manifest: {exc}") from exc
-        return scope_manifest_context_from_bytes(raw,source=source,approval_reference=approval,expected_sha256=expected)
+
+        context = scope_manifest_context_from_bytes(
+            raw,
+            source=source,
+            approval_reference=approval,
+            expected_sha256=expected,
+        )
+        manifest = context["manifest"]
+        if "fixture" in manifest["manifestId"].casefold():
+            raise ValueError("fixture manifests cannot be used as PATRON-approved external manifests")
+        approval_evidence = verify_github_patron_approval(approval, manifest, expected)
+        context["approvalVerified"] = True
+        context["approvalEvidence"] = approval_evidence
+        return context
+
     raise ValueError("unsupported audit scope trust source")
 
 
@@ -159,6 +334,11 @@ def audit_scope_errors(
         ]
 
     errors: list[str] = []
+    if (
+        trusted_scope_context.get("source") == "patron_approved_external"
+        and trusted_scope_context.get("approvalVerified") is not True
+    ):
+        errors.append("external manifest trust context lacks verified GitHub PATRON approval")
     report_reference = data["scopeManifest"]
     if report_reference["sha256"] != trusted_scope_context["sha256"]:
         errors.append(
@@ -418,10 +598,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", action="append", default=[], help="Also validate a generated report.")
     parser.add_argument("--trusted-audit-scope-source", choices=("base_sha", "patron_approved_external"))
-    parser.add_argument("--trusted-audit-scope-manifest", help="Repository-relative Base-SHA path or local external manifest file.")
+    parser.add_argument("--trusted-audit-scope-manifest", help="Repository-relative Base-SHA path or absolute external file outside the checkout.")
     parser.add_argument("--trusted-audit-base-sha", help="Independently verified Base SHA for base_sha mode.")
     parser.add_argument("--trusted-audit-scope-manifest-sha256", help="Separately approved external manifest digest.")
-    parser.add_argument("--trusted-audit-scope-approval-reference", help="Separate PATRON approval reference for external manifest mode.")
+    parser.add_argument("--trusted-audit-scope-approval-reference", help="Exact HTTPS GitHub PR comment URL; author, repository, PR, Base SHA, path and digest are verified through the GitHub API.")
     args = parser.parse_args()
 
     examples = CONTRACTS / "examples"

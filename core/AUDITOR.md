@@ -80,3 +80,16 @@ python tools/validate_contracts.py --file audit-report.json \
 ~~~
 
 Digest ve onay referansı AUDIT raporundan/PR içeriğinden türetilmez. Statik fixture manifestleri yalnız test içindir.
+
+Harici manifest modu, yalnızca komut satırında digest ve URL verilmesine güvenmez. Manifest kopyası repository checkout dışında olmalı; doğrulayıcı GitHub API üzerinden tam yorum kimliğini, yorumun repository owner tarafından yazıldığını, OWNER ilişkilendirmesini, PR/repository/Base SHA bağını ve yorum gövdesindeki manifest yolu ile SHA-256 onayını doğrular. Ağ/API doğrulaması başarısızsa işlem kapalı kalır. Fixture dosyaları harici güven kaynağı olarak kabul edilmez.
+
+PR #1 bootstrap manifestini denetlemeden önce onaylı dosya baytlarını checkout dışına kopyala:
+
+~~~sh
+cp contracts/audit-scope-manifests/pr-1-bootstrap.json /tmp/mo-chen-pr-1-bootstrap-approved.json
+python tools/validate_contracts.py --file audit-report.json \
+  --trusted-audit-scope-source patron_approved_external \
+  --trusted-audit-scope-manifest /tmp/mo-chen-pr-1-bootstrap-approved.json \
+  --trusted-audit-scope-manifest-sha256 82e241aa4300d66e4d00fadef60e86ff6b577d2707ac000c8fba59d9198c68e3 \
+  --trusted-audit-scope-approval-reference https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/1#issuecomment-7596864947
+~~~

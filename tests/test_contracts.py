@@ -2,14 +2,25 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import io
+import json
 import sys
+import tempfile
 import unittest
+from argparse import Namespace
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from validate_contracts import load, load_fixture_scope_context, semantic_errors  # noqa: E402
+from validate_contracts import (  # noqa: E402
+    load,
+    load_fixture_scope_context,
+    semantic_errors,
+    trusted_scope_context_from_args,
+)
 
 
 class TestSummarySemantics(unittest.TestCase):
@@ -274,6 +285,127 @@ class AuditReportSemantics(unittest.TestCase):
         path = ROOT / "contracts/examples/invalid/audit-report-bad-run-url.json"
         with self.assertRaises(ValueError):
             validate_path(path, expected_valid=True, trusted_scope_context=self.scope_context)
+
+
+class ExternalManifestApprovalTests(unittest.TestCase):
+    APPROVAL_URL = (
+        "https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/1"
+        "#issuecomment-7596864947"
+    )
+    APPROVAL_BODY = """## PATRON ONAYI — PR #1 Audit Scope Manifest
+
+**Karar:** ONAYLANDI
+
+- Manifest: \x60contracts/audit-scope-manifests/pr-1-bootstrap.json\x60
+- SHA-256: \x6082e241aa4300d66e4d00fadef60e86ff6b577d2707ac000c8fba59d9198c68e3\x60
+- Repository: \x60beenmemed-design/MO-CHEN-STANDARD\x60
+- Pull Request: #1
+- Base SHA: \x600bd4dcba7643980f43a287a5a26430a1eaad3c42\x60
+"""
+
+    def setUp(self):
+        self.manifest_path = ROOT / "contracts/audit-scope-manifests/pr-1-bootstrap.json"
+        self.raw = self.manifest_path.read_bytes()
+        self.digest = hashlib.sha256(self.raw).hexdigest()
+        self.manifest = json.loads(self.raw.decode("utf-8"))
+
+    def args_for(self, manifest_path, approval_url=None, digest=None):
+        return Namespace(
+            trusted_audit_scope_source="patron_approved_external",
+            trusted_audit_scope_manifest=str(manifest_path),
+            trusted_audit_scope_manifest_sha256=digest or self.digest,
+            trusted_audit_scope_approval_reference=approval_url or self.APPROVAL_URL,
+            trusted_audit_base_sha=None,
+        )
+
+    def github_response(self, url, *, author_association="OWNER", author="beenmemed-design",
+                        body=None, base_sha="0bd4dcba7643980f43a287a5a26430a1eaad3c42"):
+        repo = "beenmemed-design/MO-CHEN-STANDARD"
+        if url.endswith(f"/repos/{repo}"):
+            payload = {
+                "full_name": repo,
+                "owner": {"login": "beenmemed-design", "type": "User"},
+            }
+        elif url.endswith("/issues/comments/7596864947"):
+            payload = {
+                "id": 7596864947,
+                "html_url": self.APPROVAL_URL,
+                "issue_url": "https://api.github.com/repos/beenmemed-design/MO-CHEN-STANDARD/issues/1",
+                "user": {"login": author},
+                "author_association": author_association,
+                "body": body if body is not None else self.APPROVAL_BODY,
+            }
+        elif url.endswith(f"/repos/{repo}/pulls/1"):
+            payload = {
+                "number": 1,
+                "base": {
+                    "sha": base_sha,
+                    "repo": {"full_name": repo},
+                },
+            }
+        else:
+            raise AssertionError(f"Unexpected GitHub API URL: {url}")
+        return io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+    def run_external(self, args, **response_options):
+        def fake_urlopen(request, timeout=15):
+            return self.github_response(request.full_url, **response_options)
+
+        with patch("validate_contracts.urllib.request.urlopen", side_effect=fake_urlopen):
+            return trusted_scope_context_from_args(args, {})
+
+    def test_external_mode_accepts_exact_repository_owner_approval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "approved-manifest.json"
+            external_copy.write_bytes(self.raw)
+            context = self.run_external(self.args_for(external_copy))
+        self.assertIs(context["approvalVerified"], True)
+        self.assertEqual(self.digest, context["sha256"])
+        self.assertEqual("beenmemed-design", context["approvalEvidence"]["author"])
+
+    def test_external_mode_rejects_repository_local_fixture_path(self):
+        fixture = ROOT / "contracts/fixtures/audit-scope-manifest.pr.fixture.json"
+        with self.assertRaisesRegex(ValueError, "outside the repository checkout"):
+            self.run_external(self.args_for(fixture))
+
+    def test_external_mode_rejects_copied_fixture_without_matching_patron_digest(self):
+        fixture = ROOT / "contracts/fixtures/audit-scope-manifest.pr.fixture.json"
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "copied-fixture.json"
+            external_copy.write_bytes(fixture.read_bytes())
+            fixture_digest = hashlib.sha256(external_copy.read_bytes()).hexdigest()
+            args = self.args_for(external_copy, digest=fixture_digest)
+            with self.assertRaisesRegex(ValueError, "does not approve the supplied manifest SHA-256"):
+                self.run_external(args)
+
+    def test_external_mode_rejects_comment_not_authored_by_repository_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "approved-manifest.json"
+            external_copy.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "not associated as repository OWNER"):
+                self.run_external(
+                    self.args_for(external_copy),
+                    author_association="CONTRIBUTOR",
+                    author="someone-else",
+                )
+
+    def test_external_mode_rejects_fake_comment_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "approved-manifest.json"
+            external_copy.write_bytes(self.raw)
+            fake_url = (
+                "https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/1"
+                "#issuecomment-123"
+            )
+            with self.assertRaises(ValueError):
+                self.run_external(self.args_for(external_copy, approval_url=fake_url))
+
+    def test_external_mode_rejects_mismatched_github_pull_base(self):
+        with tempfile.TemporaryDirectory() as directory:
+            external_copy = Path(directory) / "approved-manifest.json"
+            external_copy.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "pull request Base SHA"):
+                self.run_external(self.args_for(external_copy), base_sha="9" * 40)
 
 
 if __name__ == "__main__":
