@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "fixture-pr-audit-scope",
+  "repository": "example/project",
+  "scope": "pr",
+  "pullRequest": 1,
+  "baseSha": "1111111111111111111111111111111111111111",
+  "requiredCheckIds": [
+    "scope_coverage",
+    "sha"
+  ]
+}

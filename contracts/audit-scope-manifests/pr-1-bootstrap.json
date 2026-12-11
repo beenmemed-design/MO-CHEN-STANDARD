@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "AUDIT-SCOPE-PR1-BOOTSTRAP-20261210",
+  "repository": "beenmemed-design/MO-CHEN-STANDARD",
+  "scope": "pr",
+  "pullRequest": 1,
+  "baseSha": "0bd4dcba7643980f43a287a5a26430a1eaad3c42",
+  "requiredCheckIds": [
+    "auditor_independence",
+    "base_to_head_scope",
+    "target_head_and_pr_state",
+    "tested_commit_lineage",
+    "ci_jobs",
+    "artifact_integrity",
+    "tests_and_fixtures",
+    "protect_main_and_patron_bypass_evidence",
+    "required_false_downgrade_rejected",
+    "nonblocking_findings_model",
+    "trusted_scope_manifest_digest",
+    "mandatory_criteria_exact_set",
+    "open_findings_classification",
+    "source_recovery_and_version_claims"
+  ]
+}

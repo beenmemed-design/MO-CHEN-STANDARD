@@ -1,0 +1,11 @@
+# Direct validation tools and exact transitive versions observed in CI on 2026-12-09.
+# Keep this source manifest aligned with contracts/requirements.txt (pip-compile output).
+jsonschema==4.26.0
+ruff==0.17.6
+
+# jsonschema transitive dependencies resolved by the recorded CI run:
+attrs==26.1.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+rpds-py==2026.9.1
+typing-extensions==4.16.0

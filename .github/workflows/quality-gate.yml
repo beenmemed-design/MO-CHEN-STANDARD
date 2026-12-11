@@ -1,0 +1,210 @@
+name: MO CHEN Standard Quality Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: quality-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python-compatibility:
+    name: python-compatibility (${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14.10"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - name: Checkout source for compatibility checks
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up supported Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install validation tools
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --no-input --require-hashes -r contracts/requirements.txt
+      - name: Run Ruff
+        run: .venv/bin/ruff check tools tests
+      - name: Validate standard structure and Markdown links
+        run: .venv/bin/python tools/verify_standard.py
+      - name: Validate contracts and fixtures
+        run: .venv/bin/python tools/validate_contracts.py
+      - name: Compile Python source
+        run: .venv/bin/python -m compileall -q tools tests
+      - name: Run complete unit test suite
+        run: .venv/bin/python tools/run_unit_tests.py
+      - name: Verify PR #1 PATRON manifest through the real CLI and GitHub API
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1 && matrix.python-version == '3.11'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .venv/bin/python tools/verify_pr1_patron_manifest_cli.py
+
+  quality-gate:
+    name: quality-gate
+    needs: python-compatibility
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Record CI start time
+        id: started
+        run: echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Require the supported Python compatibility matrix
+        id: python_compatibility
+        env:
+          MATRIX_RESULT: ${{ needs.python-compatibility.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ]; then
+            echo "::error::Supported Python compatibility matrix failed: $MATRIX_RESULT"
+            exit 1
+          fi
+        continue-on-error: true
+
+      - name: Checkout full history for secret scanning
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up fixed Python runtime
+        id: python_setup
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install pinned validation tools in isolated environment
+        id: install_tools
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --no-input --require-hashes -r contracts/requirements.txt
+        continue-on-error: true
+
+      - name: Scan repository history for leaked secrets
+        id: secret_scan
+        if: always()
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
+        continue-on-error: true
+
+      - name: Run Python lint
+        id: python_lint
+        if: always()
+        run: .venv/bin/ruff check tools tests
+        continue-on-error: true
+
+      - name: Validate required standard files and Markdown links
+        id: standard_structure
+        if: always()
+        run: .venv/bin/python tools/verify_standard.py
+        continue-on-error: true
+
+      - name: Validate contract schemas and positive/negative fixtures
+        id: contract_fixtures
+        if: always()
+        run: .venv/bin/python tools/validate_contracts.py
+        continue-on-error: true
+
+      - name: Compile Python tools and tests
+        id: python_compile
+        if: always()
+        run: .venv/bin/python -m compileall -q tools tests
+        continue-on-error: true
+
+      - name: Run unit tests and record unique test counts
+        id: unit_tests
+        if: always()
+        run: .venv/bin/python tools/run_unit_tests.py
+        continue-on-error: true
+
+      - name: Audit pinned Python dependencies
+        id: dependency_audit
+        if: always()
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: contracts/requirements.txt
+          summary: true
+        continue-on-error: true
+
+      - name: Generate test-summary from actual step outcomes
+        id: create_summary
+        if: always()
+        env:
+          CI_STARTED_AT: ${{ steps.started.outputs.started_at }}
+          CHECK_RUNTIME_SETUP: ${{ steps.python_setup.outcome }}
+          CHECK_PYTHON_COMPATIBILITY: ${{ steps.python_compatibility.outcome }}
+          CHECK_INSTALL_VALIDATION_TOOLS: ${{ steps.install_tools.outcome }}
+          CHECK_SECRET_SCAN: ${{ steps.secret_scan.outcome }}
+          CHECK_PYTHON_LINT: ${{ steps.python_lint.outcome }}
+          CHECK_STANDARD_STRUCTURE: ${{ steps.standard_structure.outcome }}
+          CHECK_CONTRACT_FIXTURES: ${{ steps.contract_fixtures.outcome }}
+          CHECK_PYTHON_COMPILE: ${{ steps.python_compile.outcome }}
+          CHECK_UNIT_TESTS: ${{ steps.unit_tests.outcome }}
+          CHECK_DEPENDENCY_AUDIT: ${{ steps.dependency_audit.outcome }}
+        run: .venv/bin/python tools/create_test_summary.py
+        continue-on-error: true
+
+      - name: Validate generated CI test-summary
+        id: validate_summary
+        if: always()
+        run: .venv/bin/python tools/validate_contracts.py --file artifacts/test-summary.json
+        continue-on-error: true
+
+      - name: Upload machine-readable CI evidence
+        id: upload_summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mo-chen-test-summary
+          path: artifacts/*.json
+          if-no-files-found: error
+          retention-days: 14
+        continue-on-error: true
+
+      - name: Enforce the complete quality gate
+        if: always()
+        env:
+          STEP_CHECKOUT: ${{ steps.checkout.outcome }}
+          STEP_PYTHON_SETUP: ${{ steps.python_setup.outcome }}
+          STEP_PYTHON_COMPATIBILITY: ${{ steps.python_compatibility.outcome }}
+          STEP_INSTALL_TOOLS: ${{ steps.install_tools.outcome }}
+          STEP_SECRET_SCAN: ${{ steps.secret_scan.outcome }}
+          STEP_PYTHON_LINT: ${{ steps.python_lint.outcome }}
+          STEP_STANDARD_STRUCTURE: ${{ steps.standard_structure.outcome }}
+          STEP_CONTRACT_FIXTURES: ${{ steps.contract_fixtures.outcome }}
+          STEP_PYTHON_COMPILE: ${{ steps.python_compile.outcome }}
+          STEP_UNIT_TESTS: ${{ steps.unit_tests.outcome }}
+          STEP_DEPENDENCY_AUDIT: ${{ steps.dependency_audit.outcome }}
+          STEP_CREATE_SUMMARY: ${{ steps.create_summary.outcome }}
+          STEP_VALIDATE_SUMMARY: ${{ steps.validate_summary.outcome }}
+          STEP_UPLOAD_SUMMARY: ${{ steps.upload_summary.outcome }}
+        run: .venv/bin/python tools/enforce_ci_gate.py

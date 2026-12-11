@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-001",
+  "repository": "example/project",
+  "scope": "pr",
+  "pullRequest": 1,
+  "targetSha": "2222222222222222222222222222222222222222",
+  "commits": {
+    "baseSha": "1111111111111111111111111111111111111111",
+    "headSha": "2222222222222222222222222222222222222222",
+    "testedSha": "3333333333333333333333333333333333333333",
+    "event": "pull_request",
+    "runUrl": "https://github.com/example/project/actions/runs/1",
+    "testedCommitParents": [
+      "1111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222"
+    ]
+  },
+  "auditor": {
+    "agent": "Independent Auditor",
+    "sessionId": "audit-session",
+    "modelFamily": "separate"
+  },
+  "independence": {
+    "auditorContributedToChange": false,
+    "sameSessionAsDev": false,
+    "independent": true
+  },
+  "decision": "GEÇTİ",
+  "checks": [
+    {
+      "id": "sha",
+      "status": "pass",
+      "evidence": [
+        "https://github.com/example/project/pull/1"
+      ]
+    },
+    {
+      "id": "scope_coverage",
+      "status": "pass",
+      "evidence": [
+        "fixture scope coverage"
+      ]
+    }
+  ],
+  "findings": [],
+  "evidence": [
+    "https://github.com/example/project/actions/runs/1"
+  ],
+  "limitations": [],
+  "createdAt": "2026-12-08T10:15:00Z",
+  "requiresPatronDecision": false,
+  "scopeManifest": {
+    "sha256": "5f5f52e08594620420c023d1e44b3758d058521edf1c098aa379fcf7e0386980",
+    "source": "base_sha",
+    "approvalReference": null
+  }
+}

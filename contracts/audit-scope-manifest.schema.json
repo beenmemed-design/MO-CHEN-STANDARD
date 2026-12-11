@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MO CHEN Audit Scope Manifest",
+  "description": "Trusted, report-independent list of mandatory audit check IDs. Manifest bytes are anchored by Base SHA or separate PATRON approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "manifestId",
+    "repository",
+    "scope",
+    "pullRequest",
+    "baseSha",
+    "requiredCheckIds"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "manifestId": {
+      "type": "string",
+      "minLength": 3
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 3
+    },
+    "scope": {
+      "enum": [
+        "pr",
+        "snapshot",
+        "install",
+        "release"
+      ]
+    },
+    "pullRequest": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "baseSha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "requiredCheckIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

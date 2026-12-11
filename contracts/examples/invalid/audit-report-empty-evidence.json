@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-001",
+  "repository": "example/project",
+  "scope": "pr",
+  "pullRequest": 1,
+  "targetSha": "3333333333333333333333333333333333333333",
+  "commits": {
+    "baseSha": "1111111111111111111111111111111111111111",
+    "headSha": "2222222222222222222222222222222222222222",
+    "testedSha": "3333333333333333333333333333333333333333",
+    "event": "pull_request",
+    "runUrl": "https://github.com/example/project/actions/runs/1"
+  },
+  "auditor": {
+    "agent": "Independent Auditor",
+    "sessionId": "audit-session",
+    "modelFamily": "separate"
+  },
+  "independence": {
+    "auditorContributedToChange": false,
+    "sameSessionAsDev": false,
+    "independent": true
+  },
+  "decision": "GEÇTİ",
+  "checks": [
+    {
+      "id": "sha",
+      "status": "pass",
+      "evidence": []
+    }
+  ],
+  "findings": [],
+  "evidence": [],
+  "limitations": [],
+  "createdAt": "2026-12-08T10:15:00Z",
+  "requiresPatronDecision": false
+}
