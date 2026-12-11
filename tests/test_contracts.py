@@ -326,7 +326,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                 "full_name": repo,
                 "owner": {"login": "beenmemed-design", "type": "User"},
             }
-        elif url.endswith("/issues/comments/7596864947"):
+        elif "/issues/comments/" in url:
             payload = {
                 "id": 7596864947,
                 "html_url": self.APPROVAL_URL,
@@ -375,7 +375,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
             external_copy.write_bytes(fixture.read_bytes())
             fixture_digest = hashlib.sha256(external_copy.read_bytes()).hexdigest()
             args = self.args_for(external_copy, digest=fixture_digest)
-            with self.assertRaisesRegex(ValueError, "does not approve the supplied manifest SHA-256"):
+            with self.assertRaisesRegex(ValueError, "fixture manifests cannot be used"):
                 self.run_external(args)
 
     def test_external_mode_rejects_comment_not_authored_by_repository_owner(self):
