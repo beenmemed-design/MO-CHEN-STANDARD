@@ -29,6 +29,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read
     steps:
       - name: Checkout source for compatibility checks
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,6 +54,11 @@ jobs:
         run: .venv/bin/python -m compileall -q tools tests
       - name: Run complete unit test suite
         run: .venv/bin/python tools/run_unit_tests.py
+      - name: Verify PR #1 PATRON manifest through the real CLI and GitHub API
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1 && matrix.python-version == '3.11'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .venv/bin/python tools/verify_pr1_patron_manifest_cli.py
 
   quality-gate:
     name: quality-gate
