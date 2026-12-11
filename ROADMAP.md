@@ -18,6 +18,8 @@ Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 vey
 ## Aşama 1 — Bakım ve proje hafızası
 **Durum: PR #3 dokümantasyon taslağı; korumalı teknik değişiklikler PATRON ön onayı bekliyor**
 
+PR #3'ün mevcut kapsamı yalnız dokümantasyondur. Aşağıdaki kod/workflow/adaptör görevleri, PATRON bu PR URL'sinde dosya ve kapsamı açıkça onaylamadan başlatılmayacaktır.
+
 - [ ] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
 - [ ] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
 - [ ] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
