@@ -16,7 +16,7 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: PR #3 teknik bakım ve re-AUDIT düzeltmeleri uygulandı; yeni HEAD üzerinde CI ve bağımsız delta re-AUDIT bekliyor**
+**Durum: F-PR3-01/02/03/04 düzeltildi; kod/test baseline CI geçti; doküman senkronizasyonu sonrası yeni HEAD CI ve bağımsız delta re-AUDIT bekliyor**
 
 PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir. Dolayısıyla PR #3 yalnızca dokümantasyon PR'ı değildir ve teknik değişikliklerin ön onay beklediği şeklinde yorumlanmamalıdır.
 
@@ -29,7 +29,8 @@ PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Koru
 - [x] AUDIT'in belge tutarlılığı bulgusunu düzelt: CHANGELOG/ROADMAP içindeki eski kapsam ifadelerini güncelle.
 - [x] Kod düzeltme HEAD `8b5a06e87830d110969c60561bd97917860ddf72` için CI/artifact kanıtını kaydet: Run `48859826093` success; 104/104 test; artifact `16562252502`, SHA-256 `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`.
 - [x] 12 Aralık bağımsız re-AUDIT bulguları F-PR3-01/02/03/04 için düzeltmeleri uygula: HEAD-bound PATRON onayı, katı Markdown ayrıştırması, PR-only external approval, Base-SHA yol güvenliği ve regresyon testleri.
-- [ ] Düzeltme HEAD'i için CI/artifact kanıtını doğrula; ardından ayrı oturumda bağımsız delta re-AUDIT tamamla ve PATRON kabuline sun.
+- [x] Düzeltilmiş kod/test baseline HEAD `09d4e0857007119f3915aeb054ddc8d5d7262100` için CI/artifact kanıtını doğrula: Run `49006759774` success; 124/124; tested SHA `ebb30080e9f63ec193abebcbaf7fb7a89ea172f8`; artifact `16630138902`, SHA-256 `286878dfc6744411d1b2090c2d53e7571ae0e9c8337fc71599a486fa2017f7db` (ZIP içeriği incelendi).
+- [ ] Doküman senkronizasyonu sonrası son PR HEAD üzerinde yeni CI/artifact doğrulamasını tamamla; ardından ayrı oturumda bağımsız delta re-AUDIT al ve PATRON kabuline sun.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA, re-AUDIT bulguları ve açık işler ile güncelle.
 
 ## Aşama 2 — Kaynak kökeni ve arşiv kurtarma
