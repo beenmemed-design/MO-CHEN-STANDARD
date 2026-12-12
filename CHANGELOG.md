@@ -1,5 +1,13 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-12 (PR #3 bağımsız re-AUDIT düzeltmeleri)
+- F-PR3-01: Harici PR scope onayı PATRON yorumundaki hedef HEAD, rapor commits.headSha/targetSha ve GitHub API canlı PR head.sha ile birebir bağlanır.
+- F-PR3-02: PATRON kararı/alanları üst seviye Markdown satırlarından ayrıştırılır; fenced/indented code, blockquote ve HTML comment içeriği yok sayılır; yinelenen alanlar ve PR dışı/null PR/Base manifestler reddedilir.
+- F-PR3-04: Base-SHA manifest yoluna kanonik POSIX yol ve traversal koruması eklendi; Base SHA eşlemesi, dış onay argümanı reddi ve CLI negatif regresyon testleri eklendi.
+- F-PR3-03: Durum kaydı eski audit HEAD'inin CI kanıtını tarihsel olarak ayırır; yeni düzeltme HEAD'i için CI ve bağımsız delta re-AUDIT beklenmektedir.
+- PR #3 açık/taslak kalır; merge ve nihai kabul kararı PATRON'a aittir.
+
+
 ## 0.1.0-mvp-draft — PR #3 teknik bakım ve audit düzeltmeleri (2026-12-11)
 - PR #1, merge commit `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ile PATRON tarafından main dalına birleştirildi.
 - PR #3'ün korumalı teknik bakım kapsamı, PATRON'un [#7626854178 numaralı ön onay yorumu](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) ile açıkça onaylandı.
