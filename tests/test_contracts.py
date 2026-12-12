@@ -559,7 +559,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 
         for key, value, message in [
             ("repository", "attacker/other", "report repository"),
-            ("pullRequest", 2, "pull request does not match"),
+            ("pullRequest", 2, "report repository, PR"),
         ]:
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "manifest.json"
@@ -638,8 +638,8 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 
     def test_external_mode_rejects_stale_head_approval_reuse(self):
         body = self.APPROVAL_BODY.replace(
-            "- Target HEAD SHA: \x60" + self.HEAD_SHA + "\x60",
-            "- Target HEAD SHA: \x6000000000000000000000000000000000000000\x60",
+            self.HEAD_SHA,
+            "0000000000000000000000000000000000000000",
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "manifest.json"
