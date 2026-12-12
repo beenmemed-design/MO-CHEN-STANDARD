@@ -113,7 +113,7 @@ def parse_approval_fields(body: str) -> dict[str, str]:
         raise ValueError("GitHub comment does not contain one explicit PATRON ONAYLANDI decision")
 
     path = _single_approval_field(
-        lines, "Manifest/Dosya", (r"- (?:Manifest|Dosya): \x60([^\x60]+)\x60",),
+        lines, "Manifest/Dosya", (r"- (?:Manifest|Dosya): \x60([^\x60]*)\x60",),
     )
     digest = _single_approval_field(
         lines, "SHA-256", (r"- SHA-256: \x60([0-9a-f]{64})\x60",),
