@@ -637,20 +637,21 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         self.assertEqual(self.HEAD_SHA, context["approvalEvidence"]["targetHeadSha"])
 
     def test_external_mode_rejects_lazy_blockquote_continuation_decision(self):
-        body = self.APPROVAL_BODY.replace(
-            "**Karar:** ONAYLANDI",
-            "> quoted paragraph\n**Karar:** ONAYLANDI",
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "manifest.json"
-            path.write_bytes(self.raw)
-            with self.assertRaisesRegex(ValueError, "explicit PATRON"):
-                self.run_external(self.args_for(path), body=body)
+        for quote_prefix in ("> ", "   > "):
+            body = self.APPROVAL_BODY.replace(
+                "**Karar:** ONAYLANDI",
+                quote_prefix + "quoted paragraph\n**Karar:** ONAYLANDI",
+            )
+            with self.subTest(quote_prefix=quote_prefix), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                path.write_bytes(self.raw)
+                with self.assertRaisesRegex(ValueError, "explicit PATRON"):
+                    self.run_external(self.args_for(path), body=body)
 
     def test_external_mode_rejects_lazy_blockquote_continuation_head_label(self):
         body = self.APPROVAL_BODY.replace(
             "**Güncel AUDIT hedef HEAD:**",
-            "> quoted paragraph\n**Güncel AUDIT hedef HEAD:**",
+            "   > quoted paragraph\n**Güncel AUDIT hedef HEAD:**",
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "manifest.json"

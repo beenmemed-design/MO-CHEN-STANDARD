@@ -85,10 +85,11 @@ def top_level_markdown_lines(body: str) -> list[str]:
             continue
         if in_blockquote:
             continue
-        if line[0] in " \t":
-            continue
-        if line.startswith(">"):
+        # CommonMark/GFM blockquote markers may be indented by up to three spaces.
+        if re.match(r"^ {0,3}>", line):
             in_blockquote = True
+            continue
+        if line[0] in " \t":
             continue
         opener = re.match(r"^ {0,3}(\x60{3,}|~{3,})(.*)$", line)
         if opener:
