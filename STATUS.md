@@ -1,7 +1,7 @@
 # MO CHEN STANDARD — Durum Kaydı
 
 **Güncelleme:** 2026-12-12 | **Sürüm:** 0.1.0-mvp-draft  
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 açık; 12 Aralık re-AUDIT KALDI; düzeltmeler eklendi, yeni HEAD CI ve delta re-AUDIT bekliyor  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 açık/taslak; F-PR3-02 parser düzeltmesi CI'da doğrulandı (HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`, Run 49011659262); doküman sync CI, yeni PATRON ankrajı ve bağımsız delta re-AUDIT bekliyor  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
 **PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
@@ -39,19 +39,17 @@
 
 ## PR #3 — Teknik bakım ve bağımsız AUDIT
 
-- PR #3 Base SHA: \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60.
-- 12 Aralık 2026 bağımsız re-AUDIT, önceki HEAD \x60e20e421589de5db91607919698cab0abe547aba8\x60 üzerinde **KALDI** kararı verdi. Bulgular: F-PR3-01 (HIGH), F-PR3-02 (MEDIUM), F-PR3-03 (MEDIUM), F-PR3-04 (MEDIUM); F-PR3-05 (LOW) geçti.
-- F-PR3-01/02 düzeltmeleri: harici PATRON PR onayı yorumdaki hedef HEAD, audit raporunun \x60commits.headSha/targetSha\x60 alanları ve GitHub API canlı PR HEAD'iyle birebir eşleşir; eski HEAD onayı tekrar kullanılamaz. Karar/alan ayrıştırıcısı yalnız üst seviye Markdown alanlarını kabul eder; fenced/indented code, blockquote, HTML comment ve yinelenen alanlar onay sayılmaz.
-- PR yorumuna dayalı harici onay yalnız \x60scope=pr\x60, pozitif \x60pullRequest\x60 ve geçerli/dolu \x60baseSha\x60 manifestleri için kullanılabilir. Release/snapshot/install kapsamları PR yorumuyla yetkilendirilemez.
-- F-PR3-04 düzeltmeleri: Base-SHA manifest yolu kanonik repository-relative POSIX yolu olmak zorundadır; traversal, boş/geçersiz yol, geçersiz/mismatch Base SHA ve harici digest/onay argümanları reddedilir. Pozitif/negatif ve CLI regresyon testleri eklendi.
-- **Düzeltilmiş kod/test baseline HEAD:** \x6009d4e0857007119f3915aeb054ddc8d5d7262100\x60.
-- **CI Run [49006759774](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49006759774): GEÇTİ.** Base SHA \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60, HEAD \x6009d4e0857007119f3915aeb054ddc8d5d7262100\x60; Python 3.11, Python 3.14.10 ve quality-gate işleri success.
-- Test özeti: **124 discovered / 124 passed / 0 failed / 0 skipped / 0 flaky / 0 interrupted / 0 didNotRun / 0 retry / 0 expectedFailures**. Zorunlu check'ler: **10/10 success**. Yapı doğrulaması: **51 required files**. Contract fixture doğrulaması: **4 valid / 13 invalid fixtures**. Secret scan, Ruff, compile, dependency audit ve summary enforcement geçti.
-- CI'nin tested SHA'sı \x60ebb30080e9f63ec193abebcbaf7fb7a89ea172f8\x60; tested commit parent'ları tam olarak Base \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60 ve PR HEAD \x6009d4e0857007119f3915aeb054ddc8d5d7262100\x60 olarak raporlandı.
-- **Artifact:** \x60mo-chen-test-summary\x60, ID \x6016630138902\x60, boyut 1021 byte, ZIP SHA-256 \x60286878dfc6744411d1b2090c2d53e7571ae0e9c8337fc71599a486fa2017f7db\x60. ZIP indirildi; \x60test-summary.json\x60 ve \x60unit-test-results.json\x60 açılarak test sayaçları, Base/HEAD/tested SHA ve 10 required check sonucu çapraz doğrulandı.
-- Önceki audit ankrajı [PATRON yorumu #7656461671](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7656461671), yalnız eski HEAD \x60e20e421589de5db91607919698cab0abe547aba8\x60 için geçerlidir. Yeni HEAD'e taşınamaz; aynı manifest/digest için PATRON'un yeni hedef HEAD'i açıkça bağlayan yeni kapsam ankrajı gerekir.
-- Bu kayıt, CI tarafından doğrulanmış kod/test baseline'ını tanımlar. Ardından yapılan dokümantasyon senkronizasyonu commit'i ayrı bir HEAD oluşturur ve kendi PR CI koşusuyla doğrulanmalıdır; run 49006759774 daha sonraki dokümantasyon commit'ini test etmiş gibi yorumlanmamalıdır.
-- PR #3 açık/taslak kalır; bağımsız delta re-AUDIT ve PATRON kabulü beklenir. **Merge yapılmamalıdır.** Nihai kabul ve merge kararı PATRON'a aittir.
+- PR #3 Base SHA: `5b0a4dcd1e7034605c2990596254dec2b98c20a7`.
+- 12 Aralık 2026 bağımsız delta re-AUDIT, HEAD `7b6cc0521fe258e53537edff77f48f76a2c28f5e` üzerinde **KALDI** kararı verdi. F-PR3-01 HEAD/kimlik bağlama mantığı geçti; F-PR3-02 gerçek GitHub yorum formatındaki hard-line-break boşluklarını reddediyor ve lazy blockquote devam satırlarını top-level sayabiliyordu. F-PR3-03 önceki HEAD için geçti; F-PR3-04 geçti (AUDITOR ortamında jsonschema eksikliği not edildi).
+- **F-PR3-02 kod düzeltmesi:** `adapters/github/patron_approval.py` içindeki satır normalizasyonu sondaki boşluk/tab karakterlerini kaldırır. Ayrıştırıcı hem `>` hem de üç boşlukla girintilenmiş `   >` blockquote açılışlarını izler ve boş satıra kadar lazy continuation satırlarını güvenilir alanlardan dışlar.
+- **Regresyon testleri:** `tests/test_contracts.py`, gerçek PATRON yorumundaki iki-son-boşluk Markdown hard break formatıyla pozitif testi güncelledi; lazy blockquote içinde sahte karar ve hedef HEAD etiketi için negatif testleri ekledi/genişletti.
+- Düzeltme commit'leri: `01a11429353e9f2595b042e5611064c2039ceb69` (hard-break/lazy quote fix) ve `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3` (1–3 boşlukla girintili blockquote regresyonu).
+- **Kod düzeltmesi HEAD:** `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`. **CI Run [49011659262](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49011659262): SUCCESS**; Python 3.11, Python 3.14.10 ve quality-gate job'larının üçü de başarıyla tamamlandı.
+- **Test/artifact kanıtı:** 126 discovered / 126 passed / 0 failed / 0 skipped / 0 flaky / 0 interrupted / 0 didNotRun / 0 retry / 0 expectedFailures; 10/10 required check success. Tested SHA `ec3bffa1260015ba74239690f5e114e91eaccdbe`; tested commit ebeveynleri tam olarak Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`. Artifact `mo-chen-test-summary`, ID `16633345230`, 1019 bytes, ZIP SHA-256 `2488dec2fb01a8660390492ab178b15ec0daf9c21bc7e2fda1b8fa0433a438ab`; ZIP indirildi, hash eşleşti, `test-summary.json` ve `unit-test-results.json` açılarak incelendi.
+- Log kanıtı: iki Python matrisinde 126/126 test; Ruff, compileall, yapı ve schema/fixture kontrolleri başarılı; 4 valid / 13 invalid fixture; Gitleaks `No leaks detected`; pip-audit `No known vulnerabilities found`. Bu son ifade F-AUDIT-03'ü kapatmaz; Action iç runtime bağımlılıklarının hash kilidi ayrı açık kalır.
+- Harici audit-scope manifesti bilerek repoya commit edilmez. PATRON onaylı tam girdi 856 byte ve SHA-256 `1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af`; 16 zorunlu check ID'sini içerir. Manifest, bağımsız AUDITOR'a ayrıca sağlanmalıdır.
+- PATRON'un yorum [#7657127384](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7657127384) ankrajı yalnız HEAD `7b6cc0521fe258e53537edff77f48f76a2c28f5e` içindi; yeni HEAD için geçerli değildir. Doküman senkronizasyonu tamamlandıktan ve son CI doğrulandıktan sonra yeni PATRON ankrajı gerekir.
+- **Resmî bağımsız re-AUDIT henüz yapılmadı.** CI başarısı F-PR3-02 bulgusunun bağımsız kapandığını, PR kabulünü veya merge iznini göstermez. PR #3 açık/taslak kalır; nihai kabul ve merge kararı PATRON'a aittir.
 
 ## F-AUDIT-04 — PR #1 scope omission
 PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope manifestine bağlanması, manifest digest'inin PATRON yorumu üzerinden doğrulanması ve canonical manifest yolunun sınırlandırılması uygulandı. PR #1'in PATRON tarafından birleştirilmesi bu bootstrap kapsamının kabul edildiğini kaydeder. Bu PR #1 manifesti sonraki PR'lar için geçerli bir audit kapsamı veya onay değildir.

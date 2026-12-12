@@ -1,6 +1,14 @@
 # Değişiklik Kaydı
 
-## 0.1.0-mvp-draft — 2026-12-12 (PR #3 bağımsız re-AUDIT düzeltmeleri)
+## 0.1.0-mvp-draft — 2026-12-12 (PR #3 F-PR3-02 delta düzeltmesi)
+
+- F-PR3-02 takip düzeltmesi: GitHub yorumlarındaki hard-line-break amaçlı sondaki boşluk/tab karakterleri ayrıştırma öncesi normalleştirilir; CommonMark/GFM blockquote satırları ve lazy continuation satırları boş satıra kadar top-level onay alanı sayılmaz.
+- Gerçek PATRON yorum formatını (Depo ve PR alanlarında iki sondaki boşluk) kullanan pozitif regresyon testi eklendi; blockquote içinde sahte karar/HEAD alanları ve 1–3 boşlukla girintili blockquote için negatif testler eklendi.
+- Kod HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`, CI Run [49011659262](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49011659262) SUCCESS: Python 3.11, Python 3.14.10 ve quality-gate başarılı; **126/126** test, **10/10** zorunlu check.
+- Tested SHA `ec3bffa1260015ba74239690f5e114e91eaccdbe`; ebeveynleri Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`.
+- Artifact ID `16633345230`, 1019 byte; ZIP SHA-256 `2488dec2fb01a8660390492ab178b15ec0daf9c21bc7e2fda1b8fa0433a438ab`. ZIP indirildi, digest metadata ile eşleşti ve iki JSON dosyası incelendi.
+- Bu CI yalnız kod/test HEAD `ec8569...` için geçerlidir; aşağıdaki dokümantasyon commit'i yeni bir HEAD oluşturur ve kendi CI'siyle doğrulanmalıdır. Yeni PATRON ankrajı ve bağımsız delta re-AUDIT beklenir; merge/release/deploy izni değildir.
+
 - F-PR3-01: Harici PR scope onayı yorumdaki hedef HEAD, rapor \x60commits.headSha/targetSha\x60 ve GitHub API canlı PR \x60head.sha\x60 ile birebir bağlanır.
 - F-PR3-02: PATRON karar/alan ayrıştırması üst seviye Markdown ile sınırlandı; fenced/indented code, blockquote, HTML comment, yinelenen alanlar ve PR dışı/null PR/Base manifestleri reddedilir.
 - F-PR3-04: Base-SHA manifest yoluna kanonik POSIX ve traversal koruması eklendi; Base SHA eşlemesi, harici argüman reddi ve CLI regresyon testleri eklendi.
