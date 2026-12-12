@@ -21,6 +21,8 @@ class VerifyStandardTests(unittest.TestCase):
         self.assertIn("PROJECT-MEMORY.md", REQUIRED)
         self.assertIn("architecture/INTELLIGENCE-AND-TRUST-CONTROL-PLANES.md", REQUIRED)
         self.assertIn("tests/test_project_memory.py", REQUIRED)
+        self.assertIn("contracts/intelligence/task-envelope.schema.json", REQUIRED)
+        self.assertIn("contracts/intelligence/task-event.schema.json", REQUIRED)
 
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:

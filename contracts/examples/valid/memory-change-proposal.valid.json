@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "proposalId": "memprop_demo123",
+  "projectId": "mo-chen-standard",
+  "taskId": "task_demo123",
+  "basedOnMainSha": "5b0a4dcd1e7034605c2990596254dec2b98c20a7",
+  "createdAt": "2026-12-12T18:50:00Z",
+  "proposedBy": {
+    "agentId": "dev-01",
+    "role": "DEV",
+    "sessionId": "session-dev"
+  },
+  "pullRequest": {
+    "url": "https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/99",
+    "headSha": "3333333333333333333333333333333333333333"
+  },
+  "changes": [
+    {
+      "path": "architecture/INTELLIGENCE-PLANE.md",
+      "operation": "add",
+      "recordType": "architecture",
+      "reason": "Record the approved orchestration architecture.",
+      "blobSha": "4444444444444444444444444444444444444444"
+    }
+  ],
+  "patronApprovalRequired": true
+}

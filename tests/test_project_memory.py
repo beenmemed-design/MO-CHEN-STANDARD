@@ -57,7 +57,7 @@ class ProjectMemoryTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("Intelligence Plane", source)
         self.assertIn("Trust & Control Plane", source)
-        self.assertIn("kendi önerisine yetki veremez", source)
+        self.assertIn("Intelligence kendi kendini yetkilendiremez", source)
 
     def test_readme_indexes_canonical_memory_and_architecture(self):
         source = (ROOT / "README.md").read_text(encoding="utf-8")

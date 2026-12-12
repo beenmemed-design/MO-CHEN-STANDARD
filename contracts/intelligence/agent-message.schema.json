@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beenmemed-design/MO-CHEN-STANDARD/blob/main/contracts/intelligence/agent-message.schema.json",
+  "title": "MO CHEN AgentMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "messageId",
+    "taskId",
+    "correlationId",
+    "causationId",
+    "idempotencyKey",
+    "sequence",
+    "sentAt",
+    "sender",
+    "recipient",
+    "messageType",
+    "payload",
+    "references"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "messageId": {
+      "type": "string",
+      "pattern": "^msg_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^task_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sentAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "sender": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agentId",
+        "role",
+        "provider",
+        "sessionId",
+        "attempt"
+      ],
+      "properties": {
+        "agentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "PATRON",
+            "PLANCI",
+            "DEV",
+            "AUDITOR",
+            "SPECIALIST",
+            "ORCHESTRATOR",
+            "CONTROL_PLANE"
+          ]
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "recipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "orchestrator",
+            "agent",
+            "role"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "messageType": {
+      "enum": [
+        "task.accepted",
+        "task.declined",
+        "clarification.requested",
+        "clarification.answered",
+        "plan.proposed",
+        "progress.reported",
+        "blocker.raised",
+        "tool.requested",
+        "artifact.proposed",
+        "result.submitted",
+        "review.finding",
+        "handoff.requested"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "task",
+              "commit",
+              "pull_request",
+              "issue",
+              "artifact",
+              "evidence",
+              "memory_snapshot",
+              "document",
+              "external_source"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

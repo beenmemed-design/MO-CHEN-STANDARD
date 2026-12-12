@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "eventId": "evt_demo123",
+  "taskId": "task_demo123",
+  "aggregateVersion": 1,
+  "eventType": "task.created",
+  "fromState": null,
+  "toState": "COMPLETED",
+  "actor": {
+    "actorType": "patron",
+    "actorId": "patron",
+    "role": "PATRON"
+  },
+  "occurredAt": "2026-12-12T18:30:00Z",
+  "correlationId": "corr_demo123",
+  "causationId": null,
+  "idempotencyKey": "evt-demo-12345678",
+  "payload": {
+    "source": "natural_language_intake"
+  },
+  "evidenceRefs": []
+}

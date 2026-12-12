@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "messageId": "msg_demo123",
+  "taskId": "task_demo123",
+  "correlationId": "corr_demo123",
+  "causationId": null,
+  "idempotencyKey": "msg-demo-12345678",
+  "sequence": 1,
+  "sentAt": "2026-12-12T18:31:00Z",
+  "expiresAt": "2026-12-12T18:41:00Z",
+  "sender": {
+    "agentId": "planci-01",
+    "role": "PLANCI",
+    "provider": "adapter",
+    "sessionId": "session-demo",
+    "attempt": 1
+  },
+  "recipient": {
+    "kind": "orchestrator",
+    "id": "orchestrator-main"
+  },
+  "messageType": "plan.proposed",
+  "payload": {
+    "summary": "Plan is ready.",
+    "untrusted": true
+  },
+  "references": [
+    {
+      "kind": "task",
+      "id": "task_demo123",
+      "uri": null,
+      "sha256": null
+    }
+  ]
+}

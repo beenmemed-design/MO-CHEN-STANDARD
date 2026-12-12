@@ -31,7 +31,7 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 - `PROJECT-MEMORY.md`: Kanonik proje hafızası ve her oturumda zorunlu yükleme protokolü.
 - `core/`: Beş bağlayıcı belge.
 - `architecture/`: Intelligence Plane ve Trust & Control Plane hedef mimarisi.
-- `contracts/`: Test özeti ve denetim raporu sözleşmeleri.
+- `contracts/`: Test/denetim sözleşmeleri ve `contracts/intelligence/` altında ajan koordinasyonu, görev yaşam döngüsü ve proje hafızası şemaları.
 - `tools/`: Doğrulayıcılar.
 - `adapters/github/`: GitHub olay, SHA, Actions ve branch koruma eşlemesi.
 - `adapters/stacks/`: Node/TypeScript ve Python doğrulama komut adaptörleri.

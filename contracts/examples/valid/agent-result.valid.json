@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "resultId": "res_demo123",
+  "taskId": "task_demo123",
+  "attempt": 1,
+  "outcome": "completed",
+  "summary": "Prepared a requested architecture draft.",
+  "createdAt": "2026-12-12T18:40:00Z",
+  "artifacts": [
+    {
+      "artifactId": "doc-1",
+      "kind": "document",
+      "uri": "https://github.com/example/repo/blob/main/plan.md",
+      "sha256": null,
+      "revisionSha": "5b0a4dcd1e7034605c2990596254dec2b98c20a7"
+    }
+  ],
+  "evidenceRefs": [
+    {
+      "evidenceId": "src-1",
+      "kind": "source_file",
+      "uri": "https://github.com/example/repo/blob/main/README.md",
+      "subjectSha": "5b0a4dcd1e7034605c2990596254dec2b98c20a7",
+      "verification": "reported_by_agent"
+    }
+  ],
+  "claims": [
+    {
+      "claimId": "claim-1",
+      "kind": "observation",
+      "statement": "The source document was inspected at the declared revision.",
+      "references": [
+        "src-1"
+      ]
+    }
+  ],
+  "blockers": [],
+  "assumptions": [],
+  "limitations": [
+    "Not an independent audit or Patron acceptance."
+  ]
+}
