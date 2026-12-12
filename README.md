@@ -36,7 +36,7 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 - `adapters/github/`: GitHub olay, SHA, Actions ve branch koruma eşlemesi.
 - `adapters/stacks/`: Node/TypeScript ve Python doğrulama komut adaptörleri.
 - `platforms/`: ChatGPT, Google AI Studio Build ve Claude PATRON EDITOR yönergeleri.
-- `templates/`: Proje/plan/PR ve oturum devir şablonları.
+- `templates/`: Proje/plan/PR şablonları ve `templates/SESSION-HANDOFF.md` oturum devir kaydı.
 - `verification/`: Pilot ve kabul testleri.
 - `decisions/`: Mimari kararlar.
 - `reviews/`: AI Studio, Claude ve bağımsız denetim raporları; formal AUDIT ile danışmanlık raporu ayrı tutulur.
