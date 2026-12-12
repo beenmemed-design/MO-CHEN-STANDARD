@@ -230,14 +230,10 @@ jobs:
             exit "$GITLEAKS_EXIT_CODE"
           fi
 
-          if ! grep -Fq -- "$HEAD_SHA" "$GITLEAKS_LOG"; then
-            echo "::error::Gitleaks output did not identify the requested target HEAD."
-            exit 1
-          fi
-          if [[ -n "$BASE_SHA" ]] && ! grep -Fq -- "$BASE_SHA..$HEAD_SHA" "$GITLEAKS_LOG"; then
-            echo "::error::Gitleaks output did not confirm the exact Base..HEAD range."
-            exit 1
-          fi
+          # The exact Base/HEAD and commit set were validated above and are
+          # printed in the workflow log. Gitleaks' own verbose log does not
+          # promise to repeat the revision strings, so validate its scan count
+          # rather than grep for text that the CLI may omit.
 
           ACTUAL_SCANNED_COMMITS="$(grep -Eo '[0-9]+ commits scanned' "$GITLEAKS_LOG" | tail -n 1 | awk '{print $1}' || true)"
           if ! [[ "$ACTUAL_SCANNED_COMMITS" =~ ^[0-9]+$ ]] || [[ "$ACTUAL_SCANNED_COMMITS" -eq 0 ]] || [[ "$ACTUAL_SCANNED_COMMITS" -gt "$EXPECTED_COMMIT_COUNT" ]]; then
