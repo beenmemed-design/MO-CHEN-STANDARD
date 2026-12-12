@@ -515,5 +515,42 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 
 
 
+    def test_external_mode_rejects_manifest_identity_and_digest_mismatches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            wrong_digest = self.args_for(path, digest="0" * 64)
+            with self.assertRaisesRegex(ValueError, "does not approve"):
+                self.run_external(wrong_digest)
+
+        for key, value, message in [
+            ("repository", "attacker/other", "URL repository"),
+            ("pullRequest", 2, "pull request does not match"),
+        ]:
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                manifest = copy.deepcopy(self.manifest)
+                manifest[key] = value
+                raw = json.dumps(manifest).encode("utf-8")
+                path.write_bytes(raw)
+                args = self.args_for(path, digest=hashlib.sha256(raw).hexdigest())
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_external(args)
+
+    def test_external_mode_rejects_approval_comment_repository_pr_and_base_sha(self):
+        mutations = [
+            (self.APPROVAL_BODY.replace("beenmemed-design/MO-CHEN-STANDARD", "attacker/other"), "comment repository"),
+            (self.APPROVAL_BODY.replace("Pull Request: #1", "Pull Request: #2"), "comment pull request"),
+            (self.APPROVAL_BODY.replace("0bd4dcba7643980f43a287a5a26430a1eaad3c42", "1" * 40), "comment Base SHA"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            for body, message in mutations:
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    self.run_external(self.args_for(path), body=body)
+
+
+
 if __name__ == "__main__":
     unittest.main()
