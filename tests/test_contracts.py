@@ -322,9 +322,17 @@ class ExternalManifestApprovalTests(unittest.TestCase):
             trusted_audit_base_sha=None,
         )
 
-    def github_response(self, url, *, author_association="OWNER", author="beenmemed-design",
-                        body=None, base_sha="0bd4dcba7643980f43a287a5a26430a1eaad3c42",
-                        payload_overrides=None):
+    def github_response(
+        self,
+        url,
+        *,
+        author_association="OWNER",
+        author="beenmemed-design",
+        body=None,
+        base_sha="0bd4dcba7643980f43a287a5a26430a1eaad3c42",
+        head_sha=HEAD_SHA,
+        payload_overrides=None,
+    ):
         repo = "beenmemed-design/MO-CHEN-STANDARD"
         if url.endswith(f"/repos/{repo}"):
             payload = {
