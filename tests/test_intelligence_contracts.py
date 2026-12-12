@@ -14,7 +14,7 @@ from validate_contracts import SCHEMAS, load, semantic_errors, validate_path  # 
 
 class IntelligenceContractTests(unittest.TestCase):
     KINDS = (
-        "task-envelope", "agent-message", "task-event",
+        "task-envelope", "agent-assignment", "agent-message", "task-event",
         "agent-result", "memory-snapshot", "memory-change-proposal",
     )
 

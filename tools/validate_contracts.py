@@ -24,6 +24,7 @@ SCHEMAS = {
     "test-summary": CONTRACTS / "test-summary.schema.json",
     "audit-report": CONTRACTS / "audit-report.schema.json",
     "task-envelope": CONTRACTS / "intelligence" / "task-envelope.schema.json",
+    "agent-assignment": CONTRACTS / "intelligence" / "agent-assignment.schema.json",
     "agent-message": CONTRACTS / "intelligence" / "agent-message.schema.json",
     "task-event": CONTRACTS / "intelligence" / "task-event.schema.json",
     "agent-result": CONTRACTS / "intelligence" / "agent-result.schema.json",
@@ -589,6 +590,12 @@ def semantic_errors(kind: str, data: dict[str, Any], trusted_scope_context: dict
             errors.append("acceptance criterion IDs must be unique")
         if data.get("parentTaskId") == data["taskId"]:
             errors.append("parentTaskId must not equal taskId")
+
+    elif kind == "agent-assignment":
+        if parse_datetime(data["expiresAt"], "expiresAt") <= parse_datetime(data["assignedAt"], "assignedAt"):
+            errors.append("assignment expiresAt must be later than assignedAt")
+        if data["role"] == "AUDITOR" and (not data["readOnly"] or data["writeScope"]):
+            errors.append("AUDITOR assignment must be read-only with an empty writeScope")
 
     elif kind == "agent-message":
         expires = data.get("expiresAt")

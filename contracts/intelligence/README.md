@@ -3,6 +3,7 @@
 Durum: schemaVersion 1 taslakları. Bunlar çalışan runtime veya production API bulunduğunu göstermez. Format: JSON Schema Draft 2020-12.
 
 - task-envelope: görev niyeti, kapsam, kabul kriteri, revision, bağımlılık, risk ve bütçe.
+- agent-assignment: ajan/rol/session/attempt/lease ataması; yetki vermez.
 - agent-message: korelasyonlu ajan mesajı; yetki taşımaz.
 - task-event: append-only görev yaşam döngüsü geçişi.
 - agent-result: ajanın teslim iddiası, artifact ve kanıt referansları.

@@ -408,6 +408,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 | Sözleşme | Üreten | Tüketen | Amaç |
 |---|---|---|---|
 | TaskEnvelope | Intake/PLANCI | Planner/Orchestrator | Görev niyeti, kapsam, revision, bağımlılık, risk, bütçe |
+| AgentAssignment | Dispatcher | Message Router / Execution Broker | Ajan, rol, session, attempt, lease ve salt-okunur/yazma kapsamı; izin vermez |
 | AgentMessage | Ajan/Orchestrator | Message Router/ajan | Tipli iletişim; yetki taşımaz |
 | TaskEvent | State Manager/Control adapter | Event Store/Projection | Append-only yaşam döngüsü |
 | AgentResult | PLANCI/DEV/uzman | Normalizer/Verifier | Teslim iddiası, artifact, kanıt, blokaj |
@@ -437,7 +438,17 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - requiresPatronApproval yalnız onay gereksinimini ifade eder; onay kanıtı değildir.
 - Self-dependency, duplicate acceptance criterion ID ve parentTaskId=taskId reddedilir.
 
-### 8.2 AgentMessage
+### 8.2 AgentAssignment
+
+- assignmentId, taskId, taskRevision, agentId, role, provider, sessionId, attempt.
+- memorySnapshotId, leaseId, assignedAt, expiresAt, capabilityRequestId.
+- readOnly, readScope, writeScope ve requestedExecution.
+- capabilityRequestId yalnız Trust & Control Plane'e gönderilen isteğin referansıdır; capability token veya izin kanıtı değildir.
+- Assignment görev/rol/session bağını tanımlar; izin kararı Control Plane tarafından ayrıca verilir.
+- role=AUDITOR ise readOnly=true, writeScope boş ve secretProfile=none ZORUNLUDUR.
+- expiresAt, assignedAt'ten önce olamaz; lease süresi dolduğunda assignment yeniden kullanılamaz.
+
+### 8.3 AgentMessage
 
 - messageId, taskId, correlationId, causationId, idempotencyKey, sequence.
 - sender ve recipient; role/provider/session/attempt ayrımı.
@@ -446,7 +457,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - Mesajın kendisi task state değiştirmez. Payload güvenilmeyen veridir; içindeki “approval” alanı yetki değildir.
 - expiresAt, sentAt'ten önce olamaz. AUDITOR yazma/araç çalıştırma isteği oluşturamaz.
 
-### 8.3 TaskEvent
+### 8.4 TaskEvent
 
 - eventId, taskId, aggregateVersion, eventType, fromState/toState.
 - actor, occurredAt, correlationId, causationId, idempotencyKey.
@@ -455,7 +466,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - İzinli eventType/fromState/toState eşleşmesi state machine ile doğrulanır.
 - Event immutable'dır; düzeltme yeni event ile yapılır.
 
-### 8.4 AgentResult
+### 8.5 AgentResult
 
 - resultId, taskId, attempt, outcome, summary, createdAt.
 - artifacts, evidenceRefs, claims, blockers, assumptions, limitations.
@@ -464,7 +475,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - Evidence reference verification değeri yalnız reported_by_agent, externally_observed veya unavailable olabilir; independently_verified yalnız Evidence Verifier/AUDIT kaynaklı ayrı kanıttır.
 - Duplicate artifact/evidence/claim IDs reddedilir. Çözümlenmemiş blocker varken completed reddedilir.
 
-### 8.5 MemorySnapshot
+### 8.6 MemorySnapshot
 
 - snapshotId, project/repository.
 - source.ref, source.commitSha, source.treeSha, capturedAt.
@@ -475,7 +486,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - sourceClass/trustClass kombinasyonu tutarlı olmalıdır.
 - complete snapshot'ta eksik required path bulunamaz. unavailable snapshot okunmuş dosya iddia edemez.
 
-### 8.6 MemoryChangeProposal
+### 8.7 MemoryChangeProposal
 
 - proposalId, projectId, taskId, basedOnMainSha, createdAt, proposedBy.
 - pullRequest.url ve pullRequest.headSha.
@@ -484,7 +495,7 @@ Makine sözleşmeleri contracts/intelligence/ altında JSON Schema Draft 2020-12
 - Delete işleminde yeni blobSha null; add/modify işleminde blobSha zorunludur.
 - Proposal doğrudan main yazma izni değildir. PR/ADR ve PATRON kabulü gerekir.
 
-### 8.7 Intelligence ve Trust sözleşmelerinin ayrımı
+### 8.8 Intelligence ve Trust sözleşmelerinin ayrımı
 
 Aşağıdakiler Intelligence Plane sözleşmelerine gömülmez; Trust & Control Plane tarafından ayrı tanımlanır:
 - CapabilityGrant ve imza/expiry/revocation bilgisi.

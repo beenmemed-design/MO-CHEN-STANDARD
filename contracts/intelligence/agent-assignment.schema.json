@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beenmemed-design/MO-CHEN-STANDARD/blob/main/contracts/intelligence/agent-assignment.schema.json",
+  "title": "MO CHEN AgentAssignment",
+  "description": "Provider-neutral agent task assignment. This envelope is not an authorization grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "assignmentId",
+    "taskId",
+    "taskRevision",
+    "agentId",
+    "role",
+    "provider",
+    "sessionId",
+    "attempt",
+    "memorySnapshotId",
+    "leaseId",
+    "assignedAt",
+    "expiresAt",
+    "capabilityRequestId",
+    "readOnly",
+    "readScope",
+    "writeScope",
+    "requestedExecution"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^asg_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^task_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "taskRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "agentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "enum": [
+        "PLANCI",
+        "DEV",
+        "SPECIALIST",
+        "AUDITOR"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "memorySnapshotId": {
+      "type": "string",
+      "pattern": "^mem_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "leaseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assignedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capabilityRequestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "readOnly": {
+      "type": "boolean"
+    },
+    "readScope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "writeScope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requestedExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "networkProfile",
+        "secretProfile"
+      ],
+      "properties": {
+        "networkProfile": {
+          "enum": [
+            "none",
+            "allowlisted",
+            "internet"
+          ]
+        },
+        "secretProfile": {
+          "enum": [
+            "none",
+            "brokered_minimum_scope"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "AUDITOR"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "properties": {
+          "readOnly": {
+            "const": true
+          },
+          "writeScope": {
+            "maxItems": 0
+          },
+          "requestedExecution": {
+            "properties": {
+              "secretProfile": {
+                "const": "none"
+              }
+            },
+            "required": [
+              "secretProfile"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
