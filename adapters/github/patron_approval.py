@@ -48,6 +48,45 @@ def approval_bullet(body: str, label: str) -> str | None:
     return match.group(1) if match else None
 
 
+def has_exact_approval_decision(body: str) -> bool:
+    """Accept one standalone, top-level PATRON decision line and nothing ambiguous."""
+    decision = "**Karar:** ONAYLANDI"
+    marker = "**Karar:**"
+    if not isinstance(body, str) or body.count(marker) != 1:
+        return False
+
+    in_fence: tuple[str, int] | None = None
+    in_blockquote = False
+    for line in body.splitlines():
+        fence_match = re.match(r"^\s{0,3}(\`{3,}|~{3,})", line)
+        if in_fence is not None:
+            if (
+                fence_match
+                and fence_match.group(1)[0] == in_fence[0]
+                and len(fence_match.group(1)) >= in_fence[1]
+            ):
+                in_fence = None
+            continue
+        if fence_match:
+            fence = fence_match.group(1)
+            in_fence = (fence[0], len(fence))
+            continue
+
+        stripped = line.strip()
+        if not stripped:
+            in_blockquote = False
+            continue
+        if line.lstrip().startswith(">"):
+            in_blockquote = True
+            continue
+        if in_blockquote:
+            continue
+        if stripped == decision:
+            indentation = len(line) - len(line.lstrip(" "))
+            return indentation < 4 and not line.startswith("\t")
+    return False
+
+
 def verify_github_patron_approval(
     approval_reference: str,
     manifest: dict[str, Any],
@@ -102,7 +141,7 @@ def verify_github_patron_approval(
         raise ValueError("PATRON approval comment was not authored by the repository owner")
 
     body = comment.get("body")
-    if not isinstance(body, str) or "**Karar:** ONAYLANDI" not in body:
+    if not has_exact_approval_decision(body):
         raise ValueError("GitHub comment does not contain an explicit PATRON ONAYLANDI decision")
     approved_path = approval_bullet(body, "Manifest")
     approved_digest = approval_bullet(body, "SHA-256")
