@@ -319,7 +319,8 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         )
 
     def github_response(self, url, *, author_association="OWNER", author="beenmemed-design",
-                        body=None, base_sha="0bd4dcba7643980f43a287a5a26430a1eaad3c42"):
+                        body=None, base_sha="0bd4dcba7643980f43a287a5a26430a1eaad3c42",
+                        payload_overrides=None):
         repo = "beenmemed-design/MO-CHEN-STANDARD"
         if url.endswith(f"/repos/{repo}"):
             payload = {
@@ -345,6 +346,8 @@ class ExternalManifestApprovalTests(unittest.TestCase):
             }
         else:
             raise AssertionError(f"Unexpected GitHub API URL: {url}")
+        endpoint = "repo" if url.endswith(f"/repos/{repo}") else ("comment" if "/issues/comments/" in url else "pull")
+        payload.update((payload_overrides or {}).get(endpoint, {}))
         return io.BytesIO(json.dumps(payload).encode("utf-8"))
 
     def run_external(self, args, **response_options):
@@ -432,6 +435,84 @@ class ExternalManifestApprovalTests(unittest.TestCase):
             external_copy.write_bytes(self.raw)
             with self.assertRaisesRegex(ValueError, "pull request Base SHA"):
                 self.run_external(self.args_for(external_copy), base_sha="9" * 40)
+
+
+    def test_external_mode_rejects_wrong_owner_login(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "not authored by the repository owner"):
+                self.run_external(self.args_for(path), author="attacker")
+
+    def test_external_mode_rejects_repository_and_comment_identity_mutations(self):
+        cases = [
+            ({"repo": {"full_name": "attacker/other"}}, "repository identity"),
+            ({"repo": {"owner": {"login": "attacker", "type": "User"}}}, "owner identity"),
+            ({"comment": {"id": 1}}, "comment identity"),
+            ({"comment": {"html_url": "https://github.com/attacker"}}, "comment identity"),
+            ({"comment": {"issue_url": "https://api.github.com/elsewhere"}}, "not attached"),
+        ]
+        for overrides, message in cases:
+            with self.subTest(overrides=overrides), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                path.write_bytes(self.raw)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_external(self.args_for(path), payload_overrides=overrides)
+
+    def test_external_mode_rejects_pull_identity_and_base_repository_mutations(self):
+        cases = [
+            ({"number": 2}, "pull request identity"),
+            ({"base": {"sha": "0bd4dcba7643980f43a287a5a26430a1eaad3c42", "repo": {"full_name": "attacker/other"}}}, "pull request identity"),
+        ]
+        for override, message in cases:
+            with self.subTest(override=override), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                path.write_bytes(self.raw)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_external(self.args_for(path), payload_overrides={"pull": override})
+
+    def test_external_mode_rejects_url_authority_and_path_mutations(self):
+        invalid = [
+            self.APPROVAL_URL.replace("https://", "http://"),
+            self.APPROVAL_URL.replace("github.com", "github.example"),
+            self.APPROVAL_URL.replace("https://github.com", "https://user@github.com"),
+            self.APPROVAL_URL.replace("https://github.com", "https://user:secret@github.com"),
+            self.APPROVAL_URL.replace("github.com", "github.com:443"),
+            self.APPROVAL_URL + "?redirect=elsewhere",
+            self.APPROVAL_URL.replace("/pull/1#", "/issues/1#"),
+            self.APPROVAL_URL.replace("#issuecomment-", "#comment-"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            for url in invalid:
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    self.run_external(self.args_for(path, approval_url=url))
+
+    def test_external_mode_rejects_false_quoted_and_duplicate_decisions(self):
+        invalid = [
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "**Karar:** ONAYLANDI DEĞİL"),
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "> **Karar:** ONAYLANDI"),
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "```\n**Karar:** ONAYLANDI\n```"),
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "**Karar:** ONAYLANDI açıklama"),
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "**Karar:** ONAYLANDI\n**Karar:** REDDEDİLDİ"),
+            self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "**Karar:** REDDEDİLDİ; alıntı: **Karar:** ONAYLANDI"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            for body in invalid:
+                with self.subTest(body=body), self.assertRaisesRegex(ValueError, "explicit PATRON"):
+                    self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_accepts_one_standalone_decision_line(self):
+        body = self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "  **Karar:** ONAYLANDI  ")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            result = self.run_external(self.args_for(path), body=body)
+        self.assertIs(result["approvalVerified"], True)
+
 
 
 if __name__ == "__main__":
