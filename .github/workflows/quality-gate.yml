@@ -29,7 +29,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      issues: read
     steps:
       - name: Checkout source for compatibility checks
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,20 +44,15 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check --no-input --require-hashes -r contracts/requirements.txt
       - name: Run Ruff
-        run: .venv/bin/ruff check tools tests
+        run: .venv/bin/ruff check adapters tools tests
       - name: Validate standard structure and Markdown links
         run: .venv/bin/python tools/verify_standard.py
       - name: Validate contracts and fixtures
         run: .venv/bin/python tools/validate_contracts.py
       - name: Compile Python source
-        run: .venv/bin/python -m compileall -q tools tests
+        run: .venv/bin/python -m compileall -q adapters tools tests
       - name: Run complete unit test suite
         run: .venv/bin/python tools/run_unit_tests.py
-      - name: Verify PR #1 PATRON manifest through the real CLI and GitHub API
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1 && matrix.python-version == '3.11'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: .venv/bin/python tools/verify_pr1_patron_manifest_cli.py
 
   quality-gate:
     name: quality-gate
@@ -119,7 +113,7 @@ jobs:
       - name: Run Python lint
         id: python_lint
         if: always()
-        run: .venv/bin/ruff check tools tests
+        run: .venv/bin/ruff check adapters tools tests
         continue-on-error: true
 
       - name: Validate required standard files and Markdown links
@@ -134,10 +128,10 @@ jobs:
         run: .venv/bin/python tools/validate_contracts.py
         continue-on-error: true
 
-      - name: Compile Python tools and tests
+      - name: Compile Python tools, adapters and tests
         id: python_compile
         if: always()
-        run: .venv/bin/python -m compileall -q tools tests
+        run: .venv/bin/python -m compileall -q adapters tools tests
         continue-on-error: true
 
       - name: Run unit tests and record unique test counts
