@@ -519,9 +519,12 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "manifest.json"
             path.write_bytes(self.raw)
-            wrong_digest = self.args_for(path, digest="0" * 64)
+            wrong_body = self.APPROVAL_BODY.replace(
+                "- SHA-256: `" + self.digest + "`",
+                "- SHA-256: `" + ("0" * 64) + "`",
+            )
             with self.assertRaisesRegex(ValueError, "does not approve"):
-                self.run_external(wrong_digest)
+                self.run_external(self.args_for(path), body=wrong_body)
 
         for key, value, message in [
             ("repository", "attacker/other", "URL repository"),
