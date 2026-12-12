@@ -236,8 +236,8 @@ jobs:
           # rather than grep for text that the CLI may omit.
 
           ACTUAL_SCANNED_COMMITS="$(grep -Eo '[0-9]+ commits scanned' "$GITLEAKS_LOG" | tail -n 1 | awk '{print $1}' || true)"
-          if ! [[ "$ACTUAL_SCANNED_COMMITS" =~ ^[0-9]+$ ]] || [[ "$ACTUAL_SCANNED_COMMITS" -eq 0 ]] || [[ "$ACTUAL_SCANNED_COMMITS" -gt "$EXPECTED_COMMIT_COUNT" ]]; then
-            echo "::error::Gitleaks did not report a valid non-zero scan count within the verified commit range."
+          if ! [[ "$ACTUAL_SCANNED_COMMITS" =~ ^[0-9]+$ ]] || [[ "$ACTUAL_SCANNED_COMMITS" -ne "$EXPECTED_COMMIT_COUNT" ]]; then
+            echo "::error::Gitleaks scan count ($ACTUAL_SCANNED_COMMITS) does not exactly match the verified non-merge commit candidate count ($EXPECTED_COMMIT_COUNT)."
             exit 1
           fi
 
