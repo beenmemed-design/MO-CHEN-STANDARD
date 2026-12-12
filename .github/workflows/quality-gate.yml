@@ -99,15 +99,153 @@ jobs:
           .venv/bin/python -m pip install --disable-pip-version-check --no-input --require-hashes -r contracts/requirements.txt
         continue-on-error: true
 
-      - name: Scan repository history for leaked secrets
+      - name: Scan exact event commit range for leaked secrets
         id: secret_scan
         if: always()
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
-          GITLEAKS_ENABLE_SUMMARY: "true"
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              BASE_SHA="$PR_BASE_SHA"
+              HEAD_SHA="$PR_HEAD_SHA"
+              ;;
+            push)
+              BASE_SHA="$PUSH_BEFORE_SHA"
+              HEAD_SHA="$GITHUB_SHA"
+              if [[ -z "$BASE_SHA" ]]; then
+                echo "::error::Push event did not provide its before SHA."
+                exit 1
+              fi
+              if [[ "$BASE_SHA" =~ ^0{40}$ ]]; then
+                BASE_SHA=""
+              fi
+              ;;
+            merge_group)
+              BASE_SHA="$MERGE_GROUP_BASE_SHA"
+              HEAD_SHA="$MERGE_GROUP_HEAD_SHA"
+              ;;
+            workflow_dispatch)
+              BASE_SHA=""
+              HEAD_SHA="$GITHUB_SHA"
+              ;;
+            *)
+              echo "::error::Unsupported event for secret scanning: $GITHUB_EVENT_NAME"
+              exit 1
+              ;;
+          esac
+
+          if ! [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::A valid 40-character target HEAD SHA was not provided."
+            exit 1
+          fi
+          if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::Target HEAD commit is not present in the checked-out Git object database."
+            exit 1
+          fi
+
+          if [[ -n "$BASE_SHA" ]]; then
+            if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::A valid 40-character Base SHA was not provided."
+              exit 1
+            fi
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              echo "::error::Base commit is not present in the checked-out Git object database."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"; then
+              echo "::error::Base SHA is not an ancestor of the target HEAD."
+              exit 1
+            fi
+
+            COMMIT_LIST="$RUNNER_TEMP/gitleaks-commit-list.txt"
+            git rev-list --no-merges "$BASE_SHA..$HEAD_SHA" > "$COMMIT_LIST"
+            EXPECTED_COMMIT_COUNT="$(wc -l < "$COMMIT_LIST" | tr -d '[:space:]')"
+            LOG_OPTS="--no-merges $BASE_SHA..$HEAD_SHA"
+
+            if ! [[ "$EXPECTED_COMMIT_COUNT" =~ ^[0-9]+$ ]] || [[ "$EXPECTED_COMMIT_COUNT" -eq 0 ]]; then
+              echo "::error::The verified Base..HEAD range contains no non-merge commits; refusing a green secret-scan result."
+              exit 1
+            fi
+
+            if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && ! grep -Fxq "$HEAD_SHA" "$COMMIT_LIST"; then
+              echo "::error::The pull-request HEAD is not present in the non-merge commit scan set."
+              exit 1
+            fi
+          else
+            COMMIT_LIST="$RUNNER_TEMP/gitleaks-commit-list.txt"
+            git rev-list --no-merges "$HEAD_SHA" > "$COMMIT_LIST"
+            EXPECTED_COMMIT_COUNT="$(wc -l < "$COMMIT_LIST" | tr -d '[:space:]')"
+            LOG_OPTS="--no-merges $HEAD_SHA"
+
+            if ! [[ "$EXPECTED_COMMIT_COUNT" =~ ^[0-9]+$ ]] || [[ "$EXPECTED_COMMIT_COUNT" -eq 0 ]]; then
+              echo "::error::The full-history scan set is empty or invalid."
+              exit 1
+            fi
+          fi
+
+          echo "Secret-scan event: $GITHUB_EVENT_NAME"
+          echo "Secret-scan Base SHA: ${BASE_SHA:-FULL_HISTORY}"
+          echo "Secret-scan target HEAD SHA: $HEAD_SHA"
+          echo "Verified non-merge commit candidates: $EXPECTED_COMMIT_COUNT"
+          echo "Gitleaks range options: $LOG_OPTS"
+
+          GITLEAKS_VERSION="8.30.1"
+          GITLEAKS_ARCHIVE_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          GITLEAKS_ARCHIVE="$RUNNER_TEMP/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          GITLEAKS_URL="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          GITLEAKS_DIR="$RUNNER_TEMP/gitleaks-bin"
+          mkdir -p "$GITLEAKS_DIR"
+
+          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error "$GITLEAKS_URL" --output "$GITLEAKS_ARCHIVE"
+          printf '%s  %s\n' "$GITLEAKS_ARCHIVE_SHA256" "$GITLEAKS_ARCHIVE" | sha256sum --check --strict -
+          tar --extract --gzip --file "$GITLEAKS_ARCHIVE" --directory "$GITLEAKS_DIR" gitleaks
+
+          GITLEAKS_BIN="$GITLEAKS_DIR/gitleaks"
+          if [[ ! -x "$GITLEAKS_BIN" ]]; then
+            echo "::error::Verified Gitleaks binary was not installed."
+            exit 1
+          fi
+          GITLEAKS_VERSION_OUTPUT="$("$GITLEAKS_BIN" version)"
+          echo "Pinned Gitleaks version: $GITLEAKS_VERSION_OUTPUT"
+          if [[ "$GITLEAKS_VERSION_OUTPUT" != *"$GITLEAKS_VERSION"* ]]; then
+            echo "::error::Installed Gitleaks version does not match the pinned version."
+            exit 1
+          fi
+
+          GITLEAKS_LOG="$RUNNER_TEMP/gitleaks-scan.log"
+          set +e
+          "$GITLEAKS_BIN" detect --redact --exit-code=2 --log-opts="$LOG_OPTS" --verbose 2>&1 | tee "$GITLEAKS_LOG"
+          GITLEAKS_EXIT_CODE="${PIPESTATUS[0]}"
+          set -e
+
+          if [[ "$GITLEAKS_EXIT_CODE" -ne 0 ]]; then
+            echo "::error::Gitleaks returned exit code $GITLEAKS_EXIT_CODE."
+            exit "$GITLEAKS_EXIT_CODE"
+          fi
+
+          if ! grep -Fq -- "$HEAD_SHA" "$GITLEAKS_LOG"; then
+            echo "::error::Gitleaks output did not identify the requested target HEAD."
+            exit 1
+          fi
+          if [[ -n "$BASE_SHA" ]] && ! grep -Fq -- "$BASE_SHA..$HEAD_SHA" "$GITLEAKS_LOG"; then
+            echo "::error::Gitleaks output did not confirm the exact Base..HEAD range."
+            exit 1
+          fi
+
+          ACTUAL_SCANNED_COMMITS="$(grep -Eo '[0-9]+ commits scanned' "$GITLEAKS_LOG" | tail -n 1 | awk '{print $1}' || true)"
+          if ! [[ "$ACTUAL_SCANNED_COMMITS" =~ ^[0-9]+$ ]] || [[ "$ACTUAL_SCANNED_COMMITS" -eq 0 ]] || [[ "$ACTUAL_SCANNED_COMMITS" -gt "$EXPECTED_COMMIT_COUNT" ]]; then
+            echo "::error::Gitleaks did not report a valid non-zero scan count within the verified commit range."
+            exit 1
+          fi
+
+          echo "Gitleaks verified scan count: $ACTUAL_SCANNED_COMMITS / $EXPECTED_COMMIT_COUNT non-merge commit candidates."
         continue-on-error: true
 
       - name: Run Python lint
