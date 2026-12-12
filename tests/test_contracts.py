@@ -304,7 +304,10 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 - Repository: \x60beenmemed-design/MO-CHEN-STANDARD\x60
 - Pull Request: #1
 - Base SHA: \x600bd4dcba7643980f43a287a5a26430a1eaad3c42\x60
-- Target HEAD SHA: \x6011111111111111111111111111111111111111\x60
+
+**Güncel AUDIT hedef HEAD:**
+
+1111111111111111111111111111111111111111
 """
 
     def setUp(self):
@@ -604,6 +607,10 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         manifest = copy.deepcopy(self.manifest)
         manifest["baseSha"] = base_sha
         raw = json.dumps(manifest).encode("utf-8")
+        body = body.replace(
+            "1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af",
+            hashlib.sha256(raw).hexdigest(),
+        )
         report = {
             "scope": "pr",
             "repository": manifest["repository"],
