@@ -23,6 +23,13 @@ AUDIT_SCOPE_SCHEMA = CONTRACTS / "audit-scope-manifest.schema.json"
 SCHEMAS = {
     "test-summary": CONTRACTS / "test-summary.schema.json",
     "audit-report": CONTRACTS / "audit-report.schema.json",
+    "task-envelope": CONTRACTS / "intelligence" / "task-envelope.schema.json",
+    "agent-assignment": CONTRACTS / "intelligence" / "agent-assignment.schema.json",
+    "agent-message": CONTRACTS / "intelligence" / "agent-message.schema.json",
+    "task-event": CONTRACTS / "intelligence" / "task-event.schema.json",
+    "agent-result": CONTRACTS / "intelligence" / "agent-result.schema.json",
+    "memory-snapshot": CONTRACTS / "intelligence" / "memory-snapshot.schema.json",
+    "memory-change-proposal": CONTRACTS / "intelligence" / "memory-change-proposal.schema.json",
 }
 
 
@@ -574,6 +581,113 @@ def semantic_errors(kind: str, data: dict[str, Any], trusted_scope_context: dict
             blocker = any(finding["blocksMerge"] for finding in findings)
             if not (failed_check or blocker):
                 errors.append("KALDI requires a failed check or merge-blocking finding")
+
+    elif kind == "task-envelope":
+        if data["taskId"] in data["dependencies"]:
+            errors.append("task dependencies must not contain the task itself")
+        criterion_ids = [item["criterionId"] for item in data["acceptanceCriteria"]]
+        if len(criterion_ids) != len(set(criterion_ids)):
+            errors.append("acceptance criterion IDs must be unique")
+        if data.get("parentTaskId") == data["taskId"]:
+            errors.append("parentTaskId must not equal taskId")
+
+    elif kind == "agent-assignment":
+        if parse_datetime(data["expiresAt"], "expiresAt") <= parse_datetime(data["assignedAt"], "assignedAt"):
+            errors.append("assignment expiresAt must be later than assignedAt")
+        if data["role"] == "AUDITOR" and (not data["readOnly"] or data["writeScope"]):
+            errors.append("AUDITOR assignment must be read-only with an empty writeScope")
+
+    elif kind == "agent-message":
+        expires = data.get("expiresAt")
+        if expires is not None and parse_datetime(expires, "expiresAt") < parse_datetime(data["sentAt"], "sentAt"):
+            errors.append("expiresAt must be later than or equal to sentAt")
+        if data["sender"]["role"] == "AUDITOR" and data["messageType"] in {"tool.requested", "artifact.proposed"}:
+            errors.append("AUDITOR messages cannot request tool execution or propose modifications")
+
+    elif kind == "task-event":
+        transitions = {
+            "task.created": {(None, "PROPOSED")},
+            "context.loading_started": {("PROPOSED", "CONTEXTUALIZING")},
+            "context.loaded": {("CONTEXTUALIZING", "PLANNING")},
+            "clarification.requested": {("CONTEXTUALIZING", "CLARIFICATION_REQUIRED"), ("PLANNING", "CLARIFICATION_REQUIRED")},
+            "clarification.resolved": {("CLARIFICATION_REQUIRED", "PLANNING")},
+            "plan.proposed": {("PLANNING", "PLAN_READY")},
+            "approval.requested": {("PLAN_READY", "AWAITING_APPROVAL")},
+            "approval.granted": {("AWAITING_APPROVAL", "READY")},
+            "approval.denied": {("AWAITING_APPROVAL", "REJECTED")},
+            "task.queued": {("READY", "QUEUED"), ("BLOCKED", "QUEUED")},
+            "agent.assigned": {("QUEUED", "ASSIGNED")},
+            "agent.started": {("ASSIGNED", "EXECUTING")},
+            "task.blocked": {(state, "BLOCKED") for state in ("CONTEXTUALIZING","PLANNING","QUEUED","ASSIGNED","EXECUTING","VERIFYING","AUDIT_PENDING","AUDITING")},
+            "task.resumed": {("BLOCKED", "QUEUED")},
+            "agent.output_submitted": {("EXECUTING", "OUTPUT_READY")},
+            "verification.started": {("OUTPUT_READY", "VERIFYING")},
+            "verification.passed": {("VERIFYING", "AUDIT_PENDING")},
+            "verification.failed": {("VERIFYING", "QUEUED"), ("VERIFYING", "FAILED")},
+            "audit.requested": {("AUDIT_PENDING", "AUDITING")},
+            "audit.started": {("AUDIT_PENDING", "AUDITING")},
+            "audit.completed": {("AUDITING", "PATRON_REVIEW")},
+            "rework.requested": {("PATRON_REVIEW", "QUEUED")},
+            "patron.accepted": {("PATRON_REVIEW", "ACCEPTED")},
+            "patron.rejected": {("PATRON_REVIEW", "REJECTED")},
+            "task.cancelled": {(state, "CANCELLED") for state in ("PROPOSED","CONTEXTUALIZING","CLARIFICATION_REQUIRED","PLANNING","PLAN_READY","AWAITING_APPROVAL","READY","QUEUED","ASSIGNED","EXECUTING","BLOCKED","OUTPUT_READY","VERIFYING","AUDIT_PENDING","AUDITING","PATRON_REVIEW")},
+            "task.failed": {(state, "FAILED") for state in ("CONTEXTUALIZING","PLANNING","READY","QUEUED","ASSIGNED","EXECUTING","BLOCKED","OUTPUT_READY","VERIFYING","AUDIT_PENDING","AUDITING")},
+            "task.completed": {("ACCEPTED", "COMPLETED")},
+        }
+        allowed = transitions.get(data["eventType"], set())
+        if (data["fromState"], data["toState"]) not in allowed:
+            errors.append(
+                f"illegal task state transition for {data['eventType']}: "
+                f"{data['fromState']} -> {data['toState']}"
+            )
+        if data["aggregateVersion"] == 1 and data["eventType"] != "task.created":
+            errors.append("the first task event must be task.created")
+        if data["aggregateVersion"] > 1 and data["eventType"] == "task.created":
+            errors.append("task.created must be the first aggregate event")
+
+    elif kind == "agent-result":
+        artifact_ids = [item["artifactId"] for item in data["artifacts"]]
+        evidence_ids = [item["evidenceId"] for item in data["evidenceRefs"]]
+        claim_ids = [item["claimId"] for item in data["claims"]]
+        if len(artifact_ids) != len(set(artifact_ids)):
+            errors.append("agent result artifact IDs must be unique")
+        if len(evidence_ids) != len(set(evidence_ids)):
+            errors.append("agent result evidence IDs must be unique")
+        if len(claim_ids) != len(set(claim_ids)):
+            errors.append("agent result claim IDs must be unique")
+        if data["outcome"] == "completed" and data["blockers"]:
+            errors.append("completed agent result must not contain unresolved blockers")
+
+    elif kind == "memory-snapshot":
+        file_paths = [item["path"] for item in data["files"]]
+        if len(file_paths) != len(set(file_paths)):
+            errors.append("memory snapshot file paths must be unique")
+        if data["completeness"] == "complete" and data["missingRequiredPaths"]:
+            errors.append("complete memory snapshot must not have missing required paths")
+        if data["completeness"] == "unavailable" and data["files"]:
+            errors.append("unavailable memory snapshot must not claim readable files")
+        trust_for_source = {
+            "accepted_main": "canonical",
+            "candidate_pr": "candidate",
+            "active_issue": "untrusted",
+            "untrusted_external": "untrusted",
+            "derived_cache": "derived",
+        }
+        for item in data["files"]:
+            if item["sourceClass"] == "accepted_main" and item.get("sourceCommitSha") != data["source"].get("commitSha"):
+                errors.append(f"accepted_main file {item['path']} must resolve from the snapshot commit SHA")
+            if item["trustClass"] != trust_for_source[item["sourceClass"]]:
+                errors.append(f"memory source {item['path']} has trustClass inconsistent with sourceClass")
+
+    elif kind == "memory-change-proposal":
+        paths = [item["path"] for item in data["changes"]]
+        if len(paths) != len(set(paths)):
+            errors.append("memory change proposal paths must be unique")
+        for item in data["changes"]:
+            if item["operation"] == "delete" and item["blobSha"] is not None:
+                errors.append("deleted memory path must not claim a new blobSha")
+            if item["operation"] in {"add", "modify"} and item["blobSha"] is None:
+                errors.append("added/modified memory path requires proposed blobSha")
 
     else:
         errors.append(f"unknown contract kind: {kind}")

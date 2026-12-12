@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beenmemed-design/MO-CHEN-STANDARD/blob/main/contracts/intelligence/task-event.schema.json",
+  "title": "MO CHEN TaskEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "taskId",
+    "aggregateVersion",
+    "eventType",
+    "fromState",
+    "toState",
+    "actor",
+    "occurredAt",
+    "correlationId",
+    "causationId",
+    "idempotencyKey",
+    "payload",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "eventId": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^task_[a-z0-9][a-z0-9_-]{2,63}$"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "eventType": {
+      "enum": [
+        "task.created",
+        "context.loading_started",
+        "context.loaded",
+        "clarification.requested",
+        "clarification.resolved",
+        "plan.proposed",
+        "approval.requested",
+        "approval.granted",
+        "approval.denied",
+        "task.queued",
+        "agent.assigned",
+        "agent.started",
+        "task.blocked",
+        "task.resumed",
+        "agent.output_submitted",
+        "verification.started",
+        "verification.passed",
+        "verification.failed",
+        "audit.requested",
+        "audit.started",
+        "audit.completed",
+        "rework.requested",
+        "patron.accepted",
+        "patron.rejected",
+        "task.cancelled",
+        "task.failed",
+        "task.completed"
+      ]
+    },
+    "fromState": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "PROPOSED",
+        "CONTEXTUALIZING",
+        "CLARIFICATION_REQUIRED",
+        "PLANNING",
+        "PLAN_READY",
+        "AWAITING_APPROVAL",
+        "READY",
+        "QUEUED",
+        "ASSIGNED",
+        "EXECUTING",
+        "BLOCKED",
+        "OUTPUT_READY",
+        "VERIFYING",
+        "AUDIT_PENDING",
+        "AUDITING",
+        "PATRON_REVIEW",
+        "ACCEPTED",
+        "REJECTED",
+        "CANCELLED",
+        "FAILED",
+        "COMPLETED",
+        null
+      ]
+    },
+    "toState": {
+      "enum": [
+        "PROPOSED",
+        "CONTEXTUALIZING",
+        "CLARIFICATION_REQUIRED",
+        "PLANNING",
+        "PLAN_READY",
+        "AWAITING_APPROVAL",
+        "READY",
+        "QUEUED",
+        "ASSIGNED",
+        "EXECUTING",
+        "BLOCKED",
+        "OUTPUT_READY",
+        "VERIFYING",
+        "AUDIT_PENDING",
+        "AUDITING",
+        "PATRON_REVIEW",
+        "ACCEPTED",
+        "REJECTED",
+        "CANCELLED",
+        "FAILED",
+        "COMPLETED"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId",
+        "role"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "patron",
+            "orchestrator",
+            "agent",
+            "control_plane",
+            "ci",
+            "auditor"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "PATRON",
+            "PLANCI",
+            "DEV",
+            "AUDITOR",
+            "SPECIALIST",
+            "ORCHESTRATOR",
+            "CONTROL_PLANE",
+            "SYSTEM"
+          ]
+        }
+      }
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200
+    },
+    "payload": {
+      "type": "object"
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "snapshotId": "mem_demo123",
+  "project": {
+    "projectId": "mo-chen-standard",
+    "repository": "beenmemed-design/MO-CHEN-STANDARD"
+  },
+  "source": {
+    "ref": "refs/heads/main",
+    "commitSha": "5b0a4dcd1e7034605c2990596254dec2b98c20a7",
+    "treeSha": "94edb42d9ff1411041a34924d914edca212f23ec"
+  },
+  "capturedAt": "2026-12-12T18:30:00Z",
+  "completeness": "complete",
+  "requiredPaths": [
+    "PROJECT-MEMORY.md"
+  ],
+  "missingRequiredPaths": [],
+  "files": [
+    {
+      "path": "PROJECT-MEMORY.md",
+      "blobSha": "2222222222222222222222222222222222222222",
+      "sourceClass": "accepted_main",
+      "trustClass": "canonical",
+      "sourceCommitSha": "5b0a4dcd1e7034605c2990596254dec2b98c20a7",
+      "uri": "https://github.com/beenmemed-design/MO-CHEN-STANDARD/blob/main/PROJECT-MEMORY.md"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "assignmentId": "asg_demo123",
+  "taskId": "task_demo123",
+  "taskRevision": 1,
+  "agentId": "dev-01",
+  "role": "AUDITOR",
+  "provider": "provider-adapter",
+  "sessionId": "session-dev-01",
+  "attempt": 1,
+  "memorySnapshotId": "mem_demo123",
+  "leaseId": "lease-demo-01",
+  "assignedAt": "2026-12-12T18:31:00Z",
+  "expiresAt": "2026-12-12T19:31:00Z",
+  "capabilityRequestId": "capreq-demo-01",
+  "readOnly": false,
+  "readScope": [
+    "src/"
+  ],
+  "writeScope": [
+    "src/app.py"
+  ],
+  "requestedExecution": {
+    "networkProfile": "allowlisted",
+    "secretProfile": "brokered_minimum_scope"
+  }
+}
