@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -140,9 +140,22 @@ def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, 
             raise ValueError("Base-SHA mode requires an independently verified --trusted-audit-base-sha")
         if (report.get("commits") or {}).get("baseSha") != base:
             raise ValueError("trusted Base SHA does not match report commits.baseSha")
-        path = Path(location)
-        if path.is_absolute() or ".." in path.parts:
-            raise ValueError("Base-SHA manifest path must be repository-relative and contain no '..'")
+        if args.trusted_audit_scope_manifest_sha256 or args.trusted_audit_scope_approval_reference:
+            raise ValueError("Base-SHA mode does not accept external digest/approval arguments")
+        if (
+            not isinstance(location, str)
+            or not location
+            or "\x00" in location
+            or "\\" in location
+        ):
+            raise ValueError("Base-SHA manifest path must be a canonical repository-relative POSIX path")
+        posix_path = PurePosixPath(location)
+        if (
+            posix_path.is_absolute()
+            or location != posix_path.as_posix()
+            or any(part in {"", ".", ".."} for part in posix_path.parts)
+        ):
+            raise ValueError("Base-SHA manifest path must be a canonical repository-relative POSIX path")
         try:
             result = subprocess.run(
                 ["git", "show", f"{base}:{location}"],
@@ -153,13 +166,15 @@ def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, 
             )
         except (OSError, subprocess.CalledProcessError) as exc:
             raise ValueError(f"cannot load manifest from Base SHA {base}: {exc}") from exc
-        if args.trusted_audit_scope_manifest_sha256 or args.trusted_audit_scope_approval_reference:
-            raise ValueError("Base-SHA mode does not accept external digest/approval arguments")
-        return scope_manifest_context_from_bytes(
+        context = scope_manifest_context_from_bytes(
             result.stdout,
             source="base_sha",
             trusted_base_sha=base,
         )
+        manifest_base = context["manifest"].get("baseSha")
+        if manifest_base is not None and manifest_base != base:
+            raise ValueError("Base-SHA manifest Base SHA does not match the independently trusted Base SHA")
+        return context
 
     if source == "patron_approved_external":
         expected = args.trusted_audit_scope_manifest_sha256
@@ -197,7 +212,38 @@ def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, 
         manifest = context["manifest"]
         if "fixture" in manifest["manifestId"].casefold():
             raise ValueError("fixture manifests cannot be used as PATRON-approved external manifests")
-        approval_evidence = verify_github_patron_approval(approval, manifest, expected)
+        if (
+            manifest.get("scope") != "pr"
+            or not isinstance(manifest.get("pullRequest"), int)
+            or isinstance(manifest.get("pullRequest"), bool)
+            or manifest.get("pullRequest") < 1
+            or not isinstance(manifest.get("baseSha"), str)
+            or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", manifest["baseSha"])
+        ):
+            raise ValueError(
+                "GitHub PATRON comment approval is restricted to PR manifests with non-null pullRequest and Base SHA"
+            )
+        commits = report.get("commits") or {}
+        report_head_sha = commits.get("headSha")
+        report_target_sha = report.get("targetSha")
+        if (
+            report.get("scope") != "pr"
+            or report.get("repository") != manifest["repository"]
+            or report.get("pullRequest") != manifest["pullRequest"]
+            or commits.get("baseSha") != manifest["baseSha"]
+            or not isinstance(report_head_sha, str)
+            or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", report_head_sha)
+            or report_target_sha != report_head_sha
+        ):
+            raise ValueError(
+                "external PR approval requires report repository, PR, Base SHA, targetSha and commits.headSha to match the trusted manifest"
+            )
+        approval_evidence = verify_github_patron_approval(
+            approval,
+            manifest,
+            expected,
+            expected_head_sha=report_head_sha,
+        )
         context["approvalVerified"] = True
         context["approvalEvidence"] = approval_evidence
         return context
@@ -220,6 +266,12 @@ def audit_scope_errors(
         and trusted_scope_context.get("approvalVerified") is not True
     ):
         errors.append("external manifest trust context lacks verified GitHub PATRON approval")
+    if trusted_scope_context.get("source") == "patron_approved_external":
+        approval_evidence = trusted_scope_context.get("approvalEvidence") or {}
+        approval_head = approval_evidence.get("targetHeadSha")
+        commits = data.get("commits") or {}
+        if approval_head != commits.get("headSha") or data.get("targetSha") != commits.get("headSha"):
+            errors.append("PATRON approval target HEAD SHA does not match the audit report HEAD")
     report_reference = data["scopeManifest"]
     if report_reference["sha256"] != trusted_scope_context["sha256"]:
         errors.append(
@@ -243,11 +295,14 @@ def audit_scope_errors(
         errors.append("manifest pullRequest does not match audit report")
 
     commits = data.get("commits") or {}
-    if manifest["baseSha"] != commits.get("baseSha"):
-        errors.append("manifest Base SHA does not match audit report")
     trusted_base = trusted_scope_context.get("trustedBaseSha")
-    if trusted_base and commits.get("baseSha") != trusted_base:
-        errors.append("report Base SHA does not match independent trust anchor")
+    if trusted_base:
+        if commits.get("baseSha") != trusted_base:
+            errors.append("report Base SHA does not match independent trust anchor")
+        if manifest["baseSha"] is not None and manifest["baseSha"] != trusted_base:
+            errors.append("manifest Base SHA does not match independent trust anchor")
+    elif manifest["baseSha"] != commits.get("baseSha"):
+        errors.append("manifest Base SHA does not match audit report")
 
     expected_ids = set(manifest["requiredCheckIds"])
     actual_ids = {check["id"] for check in data["checks"]}
