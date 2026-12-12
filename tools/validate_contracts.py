@@ -128,7 +128,7 @@ def trusted_scope_context_from_args(args: argparse.Namespace, report: dict[str, 
         return None
     source = args.trusted_audit_scope_source
     location = args.trusted_audit_scope_manifest
-    if not source or not location:
+    if not source or location is None:
         raise ValueError(
             "audit report validation requires --trusted-audit-scope-source and "
             "--trusted-audit-scope-manifest"
