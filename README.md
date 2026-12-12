@@ -27,14 +27,16 @@ PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe i
 - Public görünürlük, dış kişilere write/admin yetkisi vermez.
 
 ## Depo haritası
-- `AGENTS.md`: Kısa ajan giriş kapısı.
+- `AGENTS.md`: Kısa ajan giriş kapısı ve zorunlu güvenlik sınırları.
+- `PROJECT-MEMORY.md`: Kanonik proje hafızası ve her oturumda zorunlu yükleme protokolü.
 - `core/`: Beş bağlayıcı belge.
+- `architecture/`: Intelligence Plane ve Trust & Control Plane hedef mimarisi.
 - `contracts/`: Test özeti ve denetim raporu sözleşmeleri.
 - `tools/`: Doğrulayıcılar.
 - `adapters/github/`: GitHub olay, SHA, Actions ve branch koruma eşlemesi.
 - `adapters/stacks/`: Node/TypeScript ve Python doğrulama komut adaptörleri.
 - `platforms/`: ChatGPT, Google AI Studio Build ve Claude PATRON EDITOR yönergeleri.
-- `templates/`: Proje/plan/PR şablonları.
+- `templates/`: Proje/plan/PR ve oturum devir şablonları.
 - `verification/`: Pilot ve kabul testleri.
 - `decisions/`: Mimari kararlar.
 - `reviews/`: AI Studio, Claude ve bağımsız denetim raporları; formal AUDIT ile danışmanlık raporu ayrı tutulur.

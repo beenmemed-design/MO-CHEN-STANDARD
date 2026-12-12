@@ -17,7 +17,7 @@ Bu dosya indeks ve güvenlik sınırıdır. Kalıcı proje hafızası için önc
 - Bütün roller: PROJECT-MEMORY.md ve core/ANAYASA.md
 
 ## Aşılamaz sınırlar
-1. Sırları, tokenları veya kişisel bilgileri koda/loga/rapora kopyalama.
+1. Sırları, tokenları veya kişisel bilgileri koda/loga/rapora kopyalama. Sızıntıda dur ve PATRON'a güvenli bildirim yap.
 2. Testi, CI'ı, kalite kapısını veya raporu yeşil görünmesi için zayıflatma.
 3. Yetkin dışında merge, release, deploy, erişim veya koruma ayarı değiştirme.
 4. Çalıştırmadığın kontrolü geçmiş gibi bildirme.

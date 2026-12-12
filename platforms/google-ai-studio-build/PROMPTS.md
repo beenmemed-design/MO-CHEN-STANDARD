@@ -1,7 +1,7 @@
 # Google AI Studio Build — Hazır İstemler
 
 ## Bütün roller için zorunlu başlangıç
-Rollere başlamadan önce GitHub deposundaki PROJECT-MEMORY.md ve AGENTS.md dosyalarını oku. main HEAD SHA'sını sabitle; core/ANAYASA.md, ilgili rol belgesi, mimari, güncel durum ve görev kanıtlarını aynı SHA'ya göre yükle. Issue/PR ve CI kanıtını güncel GitHub kaynağından doğrula. AUDIT rolünde kuralları PR Base SHA sürümünden al. Sohbet özeti/model belleği kanonik kayıt değildir. Erişemediğin bilgiyi DOĞRULANAMADI olarak işaretle.
+Rollere başlamadan önce GitHub deposundaki PROJECT-MEMORY.md ve AGENTS.md dosyalarını oku. main HEAD SHA'sını sabitle; core/ANAYASA.md, ilgili rol belgesi, mimari, güncel durum ve görev kanıtlarını aynı SHA'ya göre yükle. Issue/PR ve CI kanıtını güncel GitHub kaynağından doğrula. PR denetiminde Base SHA, PR HEAD SHA ve CI Tested SHA'yı ayrı doğrula. AUDIT rolünde kuralları PR Base SHA sürümünden al. Erişilemeyen veya kanıtlanamayan bilgiyi DOĞRULANAMADI olarak işaretle. Sohbet özeti/model belleği kanonik kayıt değildir. Oturum sonunda templates/SESSION-HANDOFF.md kaydını hazırla.
 
 ## A. Tek seferlik kuruluş incelemesi — TARİHSEL / YENİ PROJELERDE KULLANMA
 Bu istem yalnızca MO CHEN STANDARD'ın ilk kuruluş/PR #1 incelemesi içindir. Yeni projelerde kullanılmaz.

@@ -5,7 +5,7 @@ Bu şablon sohbet dökümü değildir. Sonraki oturumun kanonik GitHub kayıtlar
 ## Oturum kimliği
 - Tarih/saat (UTC):
 - Depo:
-- Okuma baz çizgisi: main SHA:
+- Okuma baz çizgisi: main HEAD SHA:
 - Rol:
 - İlgili Issue / PR / görev:
 
@@ -22,9 +22,11 @@ Bu şablon sohbet dökümü değildir. Sonraki oturumun kanonik GitHub kayıtlar
 - Tamamlanan:
 - Değiştirilen dosyalar:
 - Branch / commit / PR:
+- Base SHA:
+- PR HEAD SHA:
 - Gerçekten çalıştırılan testler:
 - CI run / job:
-- Tested SHA:
+- CI Tested SHA:
 - Artifact ID / SHA-256:
 - Bağımsız AUDIT sonucu:
 
