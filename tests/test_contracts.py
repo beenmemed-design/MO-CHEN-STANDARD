@@ -547,7 +547,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                 self.run_external(self.args_for(path), body=wrong_body)
 
         for key, value, message in [
-            ("repository", "attacker/other", "URL repository"),
+            ("repository", "attacker/other", "report repository"),
             ("pullRequest", 2, "pull request does not match"),
         ]:
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
