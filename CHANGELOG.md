@@ -1,10 +1,12 @@
 # Değişiklik Kaydı
 
 ## 0.1.0-mvp-draft — 2026-12-12 (PR #3 bağımsız re-AUDIT düzeltmeleri)
-- F-PR3-01: Harici PR scope onayı PATRON yorumundaki hedef HEAD, rapor commits.headSha/targetSha ve GitHub API canlı PR head.sha ile birebir bağlanır.
-- F-PR3-02: PATRON kararı/alanları üst seviye Markdown satırlarından ayrıştırılır; fenced/indented code, blockquote ve HTML comment içeriği yok sayılır; yinelenen alanlar ve PR dışı/null PR/Base manifestler reddedilir.
-- F-PR3-04: Base-SHA manifest yoluna kanonik POSIX yol ve traversal koruması eklendi; Base SHA eşlemesi, dış onay argümanı reddi ve CLI negatif regresyon testleri eklendi.
-- F-PR3-03: Durum kaydı eski audit HEAD'inin CI kanıtını tarihsel olarak ayırır; yeni düzeltme HEAD'i için CI ve bağımsız delta re-AUDIT beklenmektedir.
+- F-PR3-01: Harici PR scope onayı yorumdaki hedef HEAD, rapor \x60commits.headSha/targetSha\x60 ve GitHub API canlı PR \x60head.sha\x60 ile birebir bağlanır.
+- F-PR3-02: PATRON karar/alan ayrıştırması üst seviye Markdown ile sınırlandı; fenced/indented code, blockquote, HTML comment, yinelenen alanlar ve PR dışı/null PR/Base manifestleri reddedilir.
+- F-PR3-04: Base-SHA manifest yoluna kanonik POSIX ve traversal koruması eklendi; Base SHA eşlemesi, harici argüman reddi ve CLI regresyon testleri eklendi.
+- F-PR3-03 kanıt güncellemesi: düzeltilmiş kod/test baseline HEAD \x6009d4e0857007119f3915aeb054ddc8d5d7262100\x60, CI Run [49006759774](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49006759774) SUCCESS, **124/124** test, **10/10** zorunlu check ve artifact ID \x6016630138902\x60 (SHA-256 \x60286878dfc6744411d1b2090c2d53e7571ae0e9c8337fc71599a486fa2017f7db\x60). Artifact ZIP içeriği bağımsız olarak açılıp kontrol edildi.
+- CI tested SHA \x60ebb30080e9f63ec193abebcbaf7fb7a89ea172f8\x60; parent'ları tam Base \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60 ve HEAD \x6009d4e0857007119f3915aeb054ddc8d5d7262100\x60.
+- Dokümantasyon senkronizasyonu ayrı bir takip commit'idir; Run 49006759774 bu sonraki doküman commit'ini test etmiş sayılmaz. Son HEAD kendi CI'si ve bağımsız delta re-AUDIT ile doğrulanmalıdır.
 - PR #3 açık/taslak kalır; merge ve nihai kabul kararı PATRON'a aittir.
 
 
