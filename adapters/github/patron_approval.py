@@ -65,14 +65,30 @@ def _without_html_comments(body: str) -> str:
 
 
 def top_level_markdown_lines(body: str) -> list[str]:
-    """Only unindented, unquoted lines outside valid fenced code are trusted."""
+    """Only top-level lines outside code fences and blockquotes are trusted."""
     visible: list[str] = []
     in_fence: tuple[str, int] | None = None
-    for line in _without_html_comments(body).splitlines():
+    in_blockquote = False
+    for raw_line in _without_html_comments(body).splitlines():
+        # GitHub comments commonly use two trailing spaces for a Markdown hard
+        # line break. They are formatting, not part of the field value.
+        line = raw_line.rstrip(" \t")
         if in_fence is not None:
             closer = re.fullmatch(r" {0,3}(\x60{3,}|~{3,})[ \t]*", line)
             if closer and closer.group(1)[0] == in_fence[0] and len(closer.group(1)) >= in_fence[1]:
                 in_fence = None
+            continue
+        if not line.strip():
+            visible.append("")
+            # A blank line terminates a lazy blockquote continuation.
+            in_blockquote = False
+            continue
+        if in_blockquote:
+            continue
+        if line[0] in " \t":
+            continue
+        if line.startswith(">"):
+            in_blockquote = True
             continue
         opener = re.match(r"^ {0,3}(\x60{3,}|~{3,})(.*)$", line)
         if opener:
@@ -80,12 +96,7 @@ def top_level_markdown_lines(body: str) -> list[str]:
             if fence[0] != "\x60" or "\x60" not in info:
                 in_fence = (fence[0], len(fence))
                 continue
-        if not line.strip():
-            visible.append("")
-        elif line[0] in " \t" or line.startswith(">"):
-            continue
-        else:
-            visible.append(line)
+        visible.append(line)
     return visible
 
 

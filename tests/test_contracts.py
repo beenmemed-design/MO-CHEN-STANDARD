@@ -592,8 +592,8 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 
 **Karar:** BAĞIMSIZ RE-AUDIT KAPSAMI ONAYLANDI
 
-**Depo:** beenmemed-design/MO-CHEN-STANDARD
-**PR:** #1
+**Depo:** beenmemed-design/MO-CHEN-STANDARD  
+**PR:** #1  
 **Base SHA:** \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60
 
 **Güncel AUDIT hedef HEAD:**
@@ -635,6 +635,28 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                 context = trusted_scope_context_from_args(args, report)
         self.assertIs(context["approvalVerified"], True)
         self.assertEqual(self.HEAD_SHA, context["approvalEvidence"]["targetHeadSha"])
+
+    def test_external_mode_rejects_lazy_blockquote_continuation_decision(self):
+        body = self.APPROVAL_BODY.replace(
+            "**Karar:** ONAYLANDI",
+            "> quoted paragraph\n**Karar:** ONAYLANDI",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "explicit PATRON"):
+                self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_rejects_lazy_blockquote_continuation_head_label(self):
+        body = self.APPROVAL_BODY.replace(
+            "**Güncel AUDIT hedef HEAD:**",
+            "> quoted paragraph\n**Güncel AUDIT hedef HEAD:**",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "exactly one top-level target HEAD SHA"):
+                self.run_external(self.args_for(path), body=body)
 
     def test_external_mode_rejects_stale_head_approval_reuse(self):
         body = self.APPROVAL_BODY.replace(
