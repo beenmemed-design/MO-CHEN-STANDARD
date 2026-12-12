@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import sys
+import subprocess
 import tempfile
 import unittest
 from argparse import Namespace
@@ -17,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from validate_contracts import (  # noqa: E402
     load,
+    main as validate_contracts_main,
     load_fixture_scope_context,
     semantic_errors,
     trusted_scope_context_from_args,
@@ -292,6 +294,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         "https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/1"
         "#issuecomment-7596864947"
     )
+    HEAD_SHA = "1111111111111111111111111111111111111111"
     APPROVAL_BODY = """## PATRON ONAYI — PR #1 Audit Scope Manifest
 
 **Karar:** ONAYLANDI
@@ -301,6 +304,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
 - Repository: \x60beenmemed-design/MO-CHEN-STANDARD\x60
 - Pull Request: #1
 - Base SHA: \x600bd4dcba7643980f43a287a5a26430a1eaad3c42\x60
+- Target HEAD SHA: \x6011111111111111111111111111111111111111\x60
 """
 
     def setUp(self):
@@ -339,8 +343,14 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         elif url.endswith(f"/repos/{repo}/pulls/1"):
             payload = {
                 "number": 1,
+                "state": "open",
+                "merged": False,
                 "base": {
                     "sha": base_sha,
+                    "repo": {"full_name": repo},
+                },
+                "head": {
+                    "sha": head_sha,
                     "repo": {"full_name": repo},
                 },
             }
@@ -354,8 +364,18 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         def fake_urlopen(request, timeout=15):
             return self.github_response(request.full_url, **response_options)
 
+        report = {
+            "scope": "pr",
+            "repository": self.manifest["repository"],
+            "pullRequest": self.manifest["pullRequest"],
+            "targetSha": self.HEAD_SHA,
+            "commits": {
+                "baseSha": self.manifest["baseSha"],
+                "headSha": self.HEAD_SHA,
+            },
+        }
         with patch("adapters.github.patron_approval.urllib.request.urlopen", side_effect=fake_urlopen):
-            return trusted_scope_context_from_args(args, {})
+            return trusted_scope_context_from_args(args, report)
 
     def test_external_mode_rejects_noncanonical_approved_manifest_paths(self):
         invalid_bullets = [
@@ -506,7 +526,7 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                     self.run_external(self.args_for(path), body=body)
 
     def test_external_mode_accepts_one_standalone_decision_line(self):
-        body = self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "  **Karar:** ONAYLANDI  ")
+        body = self.APPROVAL_BODY.replace("**Karar:** ONAYLANDI", "**Karar:** ONAYLANDI  ")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "manifest.json"
             path.write_bytes(self.raw)
@@ -553,6 +573,268 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                 with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                     self.run_external(self.args_for(path), body=body)
 
+
+
+    def test_external_mode_accepts_current_patron_reaudit_comment_format(self):
+        base_sha = "5b0a4dcd1e7034605c2990596254dec2b98c20a7"
+        body = """## PATRON ONAYI — PR #3 Güncel HEAD Re-AUDIT Ankrajı
+
+**Karar:** BAĞIMSIZ RE-AUDIT KAPSAMI ONAYLANDI
+
+**Depo:** beenmemed-design/MO-CHEN-STANDARD
+**PR:** #1
+**Base SHA:** \x605b0a4dcd1e7034605c2990596254dec2b98c20a7\x60
+
+**Güncel AUDIT hedef HEAD:**
+
+1111111111111111111111111111111111111111
+
+**Onaylı audit manifesti:**
+- Dosya: \x60contracts/audit-scope-manifests/pr-3-maintenance.json\x60
+- SHA-256: \x601fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af\x60
+"""
+        manifest = copy.deepcopy(self.manifest)
+        manifest["baseSha"] = base_sha
+        raw = json.dumps(manifest).encode("utf-8")
+        report = {
+            "scope": "pr",
+            "repository": manifest["repository"],
+            "pullRequest": manifest["pullRequest"],
+            "targetSha": self.HEAD_SHA,
+            "commits": {"baseSha": base_sha, "headSha": self.HEAD_SHA},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(raw)
+            args = self.args_for(path, digest=hashlib.sha256(raw).hexdigest())
+
+            def fake_urlopen(request, timeout=15):
+                return self.github_response(
+                    request.full_url,
+                    body=body,
+                    base_sha=base_sha,
+                    head_sha=self.HEAD_SHA,
+                )
+
+            with patch("adapters.github.patron_approval.urllib.request.urlopen", side_effect=fake_urlopen):
+                context = trusted_scope_context_from_args(args, report)
+        self.assertIs(context["approvalVerified"], True)
+        self.assertEqual(self.HEAD_SHA, context["approvalEvidence"]["targetHeadSha"])
+
+    def test_external_mode_rejects_stale_head_approval_reuse(self):
+        body = self.APPROVAL_BODY.replace(
+            "- Target HEAD SHA: \x60" + self.HEAD_SHA + "\x60",
+            "- Target HEAD SHA: \x6000000000000000000000000000000000000000\x60",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "target HEAD SHA"):
+                self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_rejects_live_pull_head_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "pull request HEAD SHA"):
+                self.run_external(self.args_for(path), head_sha="2" * 40)
+
+    def test_external_mode_rejects_non_pr_and_null_pr_base_manifest(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest.update({"scope": "release", "pullRequest": None, "baseSha": None})
+        raw = json.dumps(manifest).encode("utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(raw)
+            args = self.args_for(path, digest=hashlib.sha256(raw).hexdigest())
+            with self.assertRaisesRegex(ValueError, "restricted to PR manifests"):
+                self.run_external(args)
+
+    def test_external_mode_rejects_duplicate_top_level_fields(self):
+        body = self.APPROVAL_BODY + "\n- SHA-256: \x60" + self.digest + "\x60\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "exactly one top-level SHA-256"):
+                self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_ignores_html_comments_and_code_fences(self):
+        invalid_bodies = [
+            self.APPROVAL_BODY.replace(
+                "**Karar:** ONAYLANDI",
+                "<!--\n**Karar:** ONAYLANDI\n-->",
+            ),
+            self.APPROVAL_BODY.replace(
+                "**Karar:** ONAYLANDI",
+                " \t**Karar:** ONAYLANDI",
+            ),
+            self.APPROVAL_BODY.replace(
+                "**Karar:** ONAYLANDI",
+                "\x60\x60\x60\n**Karar:** ONAYLANDI\n\x60\x60\x60not-a-closing-fence\n",
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            for body in invalid_bodies:
+                with self.subTest(body=body), self.assertRaisesRegex(ValueError, "explicit PATRON"):
+                    self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_rejects_fields_existing_only_inside_code_fence(self):
+        body = """## PATRON ONAYI
+**Karar:** ONAYLANDI
+\x60\x60\x60markdown
+- Manifest: \x60contracts/audit-scope-manifests/pr-1-bootstrap.json\x60
+- SHA-256: \x6082e241aa4300d66e4d00fadef60e86ff6b577d2707ac000c8fba59d9198c68e3\x60
+- Repository: \x60beenmemed-design/MO-CHEN-STANDARD\x60
+- Pull Request: #1
+- Base SHA: \x600bd4dcba7643980f43a287a5a26430a1eaad3c42\x60
+- Target HEAD SHA: \x6011111111111111111111111111111111111111\x60
+\x60\x60\x60
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            path.write_bytes(self.raw)
+            with self.assertRaisesRegex(ValueError, "exactly one top-level Manifest/Dosya"):
+                self.run_external(self.args_for(path), body=body)
+
+
+class BaseShaManifestTrustTests(unittest.TestCase):
+    def create_base_repository(self):
+        temporary = tempfile.TemporaryDirectory()
+        root = Path(temporary.name)
+        subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.name", "MO CHEN Tests"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.email", "tests@example.invalid"], cwd=root, check=True)
+        manifest_path = root / "contracts/audit-scope-manifests/base-pr.json"
+        manifest_path.parent.mkdir(parents=True)
+        manifest = {
+            "schemaVersion": 1,
+            "manifestId": "base-sha-regression-test",
+            "repository": "example/project",
+            "scope": "pr",
+            "pullRequest": 7,
+            "baseSha": None,
+            "requiredCheckIds": ["scope_coverage", "sha"],
+        }
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        subprocess.run(
+            ["git", "add", "contracts/audit-scope-manifests/base-pr.json"],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "commit", "--quiet", "-m", "test: add trusted base manifest"],
+            cwd=root,
+            check=True,
+        )
+        base_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=root,
+            check=True,
+            stdout=subprocess.PIPE,
+            text=True,
+        ).stdout.strip()
+        return temporary, root, base_sha
+
+    def args_for(self, location, base_sha, digest=None, approval=None):
+        return Namespace(
+            trusted_audit_scope_source="base_sha",
+            trusted_audit_scope_manifest=location,
+            trusted_audit_scope_manifest_sha256=digest,
+            trusted_audit_scope_approval_reference=approval,
+            trusted_audit_base_sha=base_sha,
+        )
+
+    def test_base_sha_mode_loads_manifest_from_exact_trusted_revision(self):
+        temporary, root, base_sha = self.create_base_repository()
+        self.addCleanup(temporary.cleanup)
+        args = self.args_for("contracts/audit-scope-manifests/base-pr.json", base_sha)
+        with patch("validate_contracts.ROOT", root):
+            context = trusted_scope_context_from_args(args, {"commits": {"baseSha": base_sha}})
+        self.assertEqual("base_sha", context["source"])
+        self.assertEqual(base_sha, context["trustedBaseSha"])
+        self.assertIsNone(context["manifest"]["baseSha"])
+
+    def test_base_sha_mode_rejects_path_traversal_and_noncanonical_paths(self):
+        temporary, root, base_sha = self.create_base_repository()
+        self.addCleanup(temporary.cleanup)
+        report = {"commits": {"baseSha": base_sha}}
+        invalid = [
+            "../outside.json",
+            "/tmp/manifest.json",
+            "contracts//audit-scope-manifests/base-pr.json",
+            "contracts\\audit-scope-manifests\\base-pr.json",
+            "",
+        ]
+        with patch("validate_contracts.ROOT", root):
+            for location in invalid:
+                with self.subTest(location=location):
+                    args = self.args_for(location, base_sha)
+                    with self.assertRaisesRegex(ValueError, "canonical repository-relative POSIX path"):
+                        trusted_scope_context_from_args(args, report)
+
+    def test_base_sha_mode_rejects_invalid_and_mismatched_base_sha(self):
+        temporary, root, base_sha = self.create_base_repository()
+        self.addCleanup(temporary.cleanup)
+        with patch("validate_contracts.ROOT", root):
+            invalid = self.args_for("contracts/audit-scope-manifests/base-pr.json", "not-a-sha")
+            with self.assertRaisesRegex(ValueError, "independently verified"):
+                trusted_scope_context_from_args(invalid, {"commits": {"baseSha": base_sha}})
+            mismatched = self.args_for("contracts/audit-scope-manifests/base-pr.json", base_sha)
+            with self.assertRaisesRegex(ValueError, "does not match report"):
+                trusted_scope_context_from_args(mismatched, {"commits": {"baseSha": "0" * 40}})
+
+    def test_base_sha_mode_rejects_external_digest_or_comment_arguments(self):
+        temporary, root, base_sha = self.create_base_repository()
+        self.addCleanup(temporary.cleanup)
+        args = self.args_for(
+            "contracts/audit-scope-manifests/base-pr.json",
+            base_sha,
+            digest="0" * 64,
+        )
+        with patch("validate_contracts.ROOT", root):
+            with self.assertRaisesRegex(ValueError, "does not accept external digest"):
+                trusted_scope_context_from_args(args, {"commits": {"baseSha": base_sha}})
+
+    def test_base_sha_mode_cli_rejects_traversal(self):
+        temporary, root, base_sha = self.create_base_repository()
+        self.addCleanup(temporary.cleanup)
+        report_path = root / "audit-report.cli.json"
+        report_path.write_text(
+            json.dumps({"commits": {"baseSha": base_sha}}),
+            encoding="utf-8",
+        )
+        argv = [
+            "validate_contracts.py",
+            "--file",
+            str(report_path),
+            "--trusted-audit-scope-source",
+            "base_sha",
+            "--trusted-audit-scope-manifest",
+            "../outside.json",
+            "--trusted-audit-base-sha",
+            base_sha,
+        ]
+        stderr = io.StringIO()
+        with (
+            patch("validate_contracts.ROOT", root),
+            patch("sys.argv", argv),
+            patch("validate_contracts.CONTRACTS", ROOT / "contracts"),
+            patch(
+                "validate_contracts.SCHEMAS",
+                {
+                    "test-summary": ROOT / "contracts/test-summary.schema.json",
+                    "audit-report": ROOT / "contracts/audit-report.schema.json",
+                },
+            ),
+            patch("validate_contracts.AUDIT_SCOPE_SCHEMA", ROOT / "contracts/audit-scope-manifest.schema.json"),
+        ):
+            from contextlib import redirect_stderr
+            with redirect_stderr(stderr):
+                result = validate_contracts_main()
+        self.assertEqual(1, result)
+        self.assertIn("canonical repository-relative POSIX path", stderr.getvalue())
 
 
 if __name__ == "__main__":
