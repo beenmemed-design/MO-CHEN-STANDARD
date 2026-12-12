@@ -17,6 +17,11 @@ class VerifyStandardTests(unittest.TestCase):
         self.assertNotIn("reviews/google-ai-studio-pr1-review-2026-12-08.md", REQUIRED)
         self.assertIn("reviews/README.md", REQUIRED)
 
+    def test_project_memory_files_are_required(self):
+        self.assertIn("PROJECT-MEMORY.md", REQUIRED)
+        self.assertIn("architecture/INTELLIGENCE-AND-TRUST-CONTROL-PLANES.md", REQUIRED)
+        self.assertIn("tests/test_project_memory.py", REQUIRED)
+
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
