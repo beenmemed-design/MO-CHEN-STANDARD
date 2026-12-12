@@ -8,7 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
-    "README.md", "AGENTS.md", "VERSION", "STATUS.md", "CHANGELOG.md",
+    "README.md", "AGENTS.md", "PROJECT-MEMORY.md", "VERSION", "STATUS.md", "CHANGELOG.md",
+    "architecture/INTELLIGENCE-AND-TRUST-CONTROL-PLANES.md",
+    "decisions/ADR-0003-GITHUB-AS-CANONICAL-PROJECT-MEMORY.md",
+    "templates/SESSION-HANDOFF.md",
     "core/ANAYASA.md", "core/PLANCI.md", "core/DEV.md", "core/AUDITOR.md",
     "core/RELEASE-OPERATIONS.md", "contracts/test-summary.schema.json",
     "contracts/audit-report.schema.json", "contracts/requirements.in", "contracts/requirements.txt",
@@ -16,7 +19,7 @@ REQUIRED = [
     "tools/create_test_summary.py", "tools/enforce_ci_gate.py", "tools/ci_policy.py",
     "tests/__init__.py", "tests/test_contracts.py", "tests/test_ci_policy.py", "tests/test_ci_gate.py",
     "tests/test_create_test_summary.py", "tests/test_run_unit_tests.py",
-    "tests/test_verify_standard.py", ".github/workflows/quality-gate.yml",
+    "tests/test_verify_standard.py", "tests/test_project_memory.py", ".github/workflows/quality-gate.yml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md",
     "adapters/github/README.md", "adapters/stacks/node/README.md",
     "adapters/stacks/python/README.md", "platforms/google-ai-studio-build/SETUP.md",
