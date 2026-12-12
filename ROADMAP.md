@@ -16,7 +16,7 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: PR #3 teknik bakım uygulandı; ilk bağımsız AUDIT KALDI; düzeltmelerden sonra güncel HEAD'de re-AUDIT bekliyor**
+**Durum: PR #3 teknik bakım ve re-AUDIT düzeltmeleri uygulandı; yeni HEAD üzerinde CI ve bağımsız delta re-AUDIT bekliyor**
 
 PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir. Dolayısıyla PR #3 yalnızca dokümantasyon PR'ı değildir ve teknik değişikliklerin ön onay beklediği şeklinde yorumlanmamalıdır.
 
@@ -28,8 +28,9 @@ PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Koru
 - [x] AUDIT'in K2 bulgusunu düzelt: Ruff ve compileall kapsamına `adapters/` dizinini ekle.
 - [x] AUDIT'in belge tutarlılığı bulgusunu düzelt: CHANGELOG/ROADMAP içindeki eski kapsam ifadelerini güncelle.
 - [x] Kod düzeltme HEAD `8b5a06e87830d110969c60561bd97917860ddf72` için CI/artifact kanıtını kaydet: Run `48859826093` success; 104/104 test; artifact `16562252502`, SHA-256 `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`.
-- [ ] Yeni HEAD üzerinde bağımsız re-AUDIT tamamla ve PATRON kabuline sun.
-- [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA ve açık işler ile güncelle.
+- [x] 12 Aralık bağımsız re-AUDIT bulguları F-PR3-01/02/03/04 için düzeltmeleri uygula: HEAD-bound PATRON onayı, katı Markdown ayrıştırması, PR-only external approval, Base-SHA yol güvenliği ve regresyon testleri.
+- [ ] Düzeltme HEAD'i için CI/artifact kanıtını doğrula; ardından ayrı oturumda bağımsız delta re-AUDIT tamamla ve PATRON kabuline sun.
+- [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA, re-AUDIT bulguları ve açık işler ile güncelle.
 
 ## Aşama 2 — Kaynak kökeni ve arşiv kurtarma
 **Durum: Kaynak girdisi bekliyor**
