@@ -1,5 +1,19 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-13 (PR #3 dokümantasyon snapshot CI sonucu)
+
+- Dokümantasyon senkronizasyonu commit'i `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65` için CI Run [49113578134](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49113578134) **SUCCESS** oldu.
+- Python 3.11 ve 3.14.10 matrix job'ları ve quality-gate başarılı; 128/128 test geçti; failed/skipped/flaky/interrupted/didNotRun/retry/expected failure sıfır; 10/10 required check başarılı.
+- Tested SHA `5bff69b112312799482943f4bb09c0d56f465f5f`; ebeveynleri tam Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve hedef HEAD `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65`.
+- Gitleaks 8.30.1, Base..HEAD aralığında 41/41 non-merge commit taradı; `no leaks found`.
+- pip-audit `No known vulnerabilities found` raporladı; Action kendi runtime bağımlılıklarını ayrı ve hash-lock dışı kurduğu için F-AUDIT-03 açık kaldı.
+- Artifact `mo-chen-test-summary`, ID `16675194759`, 1022 bayt; ZIP SHA-256 `5c89299b80eda844e47db113d6abe43a36c4e8385232d3e10eb660d85f50a32a`. ZIP indirildi; hash metadata ile eşleşti; `test-summary.json` ve `unit-test-results.json` içerikleri doğrulandı. Sayaçlar 128/128 ve 10/10 success ile eşleşti.
+- Bu CI, `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65` HEAD'ini doğrular; sonraki commit'ler için otomatik kanıt değildir. PR'ın canlı HEAD/check durumunu PR #3 ve GitHub Actions üzerinden takip et.
+- Önceki PATRON onay ankrajı #7668243006 yalnız HEAD `a404c1f...` için geçerlidir; yeni HEAD için yeni PATRON ankrajı gerekir.
+- R3 raporunun önceki HEAD sonucu 14 GEÇTİ / 0 KALDI / 2 DOĞRULANAMADI (DOĞRULANAMADI) idi. F-PR3-08 ve F-PR3-10 kanıtla kapandı; F-PR3-11 yeni HEAD üzerinde bağımsız teyit bekler. Auditor independence provenance unknown kalabilir.
+- PR #3 açık/taslak ve merge edilmemiştir. F-06 HIGH ile F-AUDIT-03 MEDIUM açıktır; merge/release/deploy izni yoktur.
+
+
 ## 0.1.0-mvp-draft — 2026-12-13 (PR #3 durum ve kanıt senkronizasyonu)
 
 - PR #3'ün son doğrulanmış kod/test baseline HEAD'i `a404c1ffd415be8c79b48f500406e00d203d35d0`, Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` olarak kaydedildi.
