@@ -16,26 +16,29 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: PR #3 açık/taslak; 13 Aralık parser sertleştirme kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` üzerinde CI Run `49080030210` ile 128/128 test ve 39/39 Gitleaks taraması geçti. Bu dokümantasyon senkronizasyonu sonrası güncel PR HEAD için CI, yeni PATRON ankrajı ve bağımsız delta re-AUDIT gerekir.**
+**Durum: PR #3 açık/taslak; kod/test baseline HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için CI Run [49080252511](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511) SUCCESS. Bu doküman senkronizasyonu takip commit'idir; yeni HEAD'in CI'si, PATRON ankrajı ve bağımsız delta re-AUDIT'i beklenir.**
 
-PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir. Dolayısıyla PR #3 yalnızca dokümantasyon PR'ı değildir ve teknik değişikliklerin ön onay beklediği şeklinde yorumlanmamalıdır.
+PR #3 teknik bakım ve dokümantasyon içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir.
 
-- [x] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır.
+- [x] PR #1'e özel canlı GitHub API smoke testini ve workflow adımını kaldır; adapter transport testlerini kullan.
 - [x] GitHub API / PATRON yorum doğrulamasını `adapters/github/` altına taşı; genel sözleşme doğrulayıcısını sağlayıcıdan ayır.
-- [x] `ROADMAP.md`, güncel `STATUS.md` ve README kayıtlarını oluştur/güncelle.
-- [x] İlk PR #3 CI kanıtını tam SHA ile kaydet: HEAD `9feb54664b2ce8c293e2bce43d661174194df0a4`, Run `48824220065`.
-- [x] İlk bağımsız AUDIT'i gerçekleştir; bu tam HEAD için sonuç `KALDI` olarak raporlandı.
-- [x] AUDIT'in K2 bulgusunu düzelt: Ruff ve compileall kapsamına `adapters/` dizinini ekle.
-- [x] AUDIT'in belge tutarlılığı bulgusunu düzelt: CHANGELOG/ROADMAP içindeki eski kapsam ifadelerini güncelle.
-- [x] Kod düzeltme HEAD `8b5a06e87830d110969c60561bd97917860ddf72` için CI/artifact kanıtını kaydet: Run `48859826093` success; 104/104 test; artifact `16562252502`, SHA-256 `9f761447711a8d9404dbb46db0d4a1fbdf21e5196a6db982aecdf9266e8a6241`.
-- [x] 12 Aralık bağımsız re-AUDIT bulguları F-PR3-01/02/03/04 için düzeltmeleri uygula: HEAD-bound PATRON onayı, katı Markdown ayrıştırması, PR-only external approval, Base-SHA yol güvenliği ve regresyon testleri.
-- [x] F-PR3-02 delta bulgusunu düzelt: gerçek GitHub hard-break formatı ve normal/üç boşluk girintili lazy blockquote negatif testleri; commit `01a11429353e9f2595b042e5611064c2039ceb69` ve `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`.
-- [x] Kod HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3` CI/artifact kanıtı: Run `49011659262` success; 126/126 test; tested SHA `ec3bffa1260015ba74239690f5e114e91eaccdbe`; artifact `16633345230`, SHA-256 `2488dec2fb01a8660390492ab178b15ec0daf9c21bc7e2fda1b8fa0433a438ab` (ZIP içeriği açılıp digest doğrulandı).
-- [x] Düzeltilmiş kod/test baseline HEAD `09d4e0857007119f3915aeb054ddc8d5d7262100` için CI/artifact kanıtını doğrula: Run `49006759774` success; 124/124; tested SHA `ebb30080e9f63ec193abebcbaf7fb7a89ea172f8`; artifact `16630138902`, SHA-256 `286878dfc6744411d1b2090c2d53e7571ae0e9c8337fc71599a486fa2017f7db` (ZIP içeriği incelendi).
-- [x] İkinci denetçinin bulduğu girintili code fence parser kenar durumunu düzelt: 1–3 boşlukla açılan backtick ve tilde fence içerikleri top-level PATRON alanı sayılmaz; altı regresyon alt senaryosu eklendi.
-- [x] Kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` CI Run `49080030210`: Python 3.11/3.14.10 ve quality-gate SUCCESS; 128/128 test; Gitleaks 39/39; artifact `16661797200` SHA-256 `e003d75a673f42a50b74ef573b0d18cc9e1403a362719a28819b28decf178736`.
-- [ ] Bu doküman senkronizasyonu commit'i sonrası son PR HEAD üzerinde CI/artifact doğrulamasını tamamla; ardından yeni PATRON HEAD ankrajı al, ayrı/katkısız oturumda bağımsız delta re-AUDIT yaptır ve sonucu PATRON kabuline sun.
-- [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA, re-AUDIT bulguları ve açık işler ile güncelle.
+- [x] PATRON yorum parser'ını sertleştir: fenced/indented code, blockquote/lazy continuation, duplicate fields ve Base-SHA manifest yol sınırları için regresyon testleri.
+- [x] Girintili backtick/tilde code fence düzeltmesi: 1–3 boşluk için altı regresyon alt senaryosu.
+- [x] Kod HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için CI Run [49080252511](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511): 128/128 test, 10/10 required checks; Python 3.11/3.14.10 ve quality-gate SUCCESS.
+- [x] Tested SHA `16bd2bbec57600b9c496c5bd7db780672b1237af`; tam Base/HEAD ebeveyn ilişkisi doğrulandı.
+- [x] Gitleaks 8.30.1 Base..HEAD aralığında 40/40 non-merge commit taradı; `no leaks found`.
+- [x] Artifact `16661549763`, SHA-256 `1cc6bb4e1a34181d18b8d995c6adcc117cb973564351c45b90e97b6074ed6fdb`; ZIP ve iki JSON içeriği doğrulandı.
+- [x] Son R3 bulgularını kaydet: 14 GEÇTİ, 0 KALDI, 2 DOĞRULANAMADI; karar DOĞRULANAMADI.
+- [x] **F-PR3-08** artifact/log erişim belirsizliği için ham artifact ve tam job loglarını erişip doğrula; bulgu kapatıldı.
+- [x] **F-PR3-10** PATRON onay ankrajını doğrula: [OWNER yorumu #7668243006](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7668243006), manifest SHA-256 `1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af`, Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7`, Target HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0`.
+- [x] Issue #2'yi son kanıtlar, R3 sonucu, açık bulgular ve sıradaki yürütme sırasıyla güncelle.
+- [ ] Bu doküman senkronizasyonu commit'inin yeni HEAD'i için CI/artifact/logları doğrula.
+- [ ] Yeni HEAD ve CI kanıtına bağlı PATRON audit-scope ankrajı al; mevcut #7668243006 yorumu yalnızca `a404c1ffd415be8c79b48f500406e00d203d35d0` için geçerlidir.
+- [ ] DEV katkısı olmayan ve platform tarafından ayrılığı kanıtlanabilen oturumda 16 zorunlu kontrolü kapsayan bağımsız delta re-AUDIT yap.
+- [ ] **F-PR3-11** dokümantasyon tutarlılığı düzeltmesini yeni HEAD üzerinde bağımsız olarak doğrulat.
+- [ ] Bağımsızlık kanıtı bulunamazsa auditor independence durumunu unknown bırak; model adı veya öz-beyanla GEÇTİ sayma.
+
+**Açık bulgular:** F-06 HIGH (Pilot 1 ön koşulu) ve F-AUDIT-03 MEDIUM açık kalır. F-PR3-11 bağımsız doğrulamayı bekler. PR #3 merge/release/deploy izni değildir; nihai karar PATRON'a aittir.
 
 ## Aşama 2 — Kaynak kökeni ve arşiv kurtarma
 **Durum: Kaynak girdisi bekliyor**

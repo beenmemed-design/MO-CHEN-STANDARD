@@ -1,5 +1,20 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-13 (PR #3 durum ve kanıt senkronizasyonu)
+
+- PR #3'ün son doğrulanmış kod/test baseline HEAD'i `a404c1ffd415be8c79b48f500406e00d203d35d0`, Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` olarak kaydedildi.
+- CI Run [49080252511](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511) SUCCESS: Python 3.11, Python 3.14.10 ve quality-gate; 128/128 test; 10/10 required check.
+- Tested SHA `16bd2bbec57600b9c496c5bd7db780672b1237af`; ebeveynleri tam Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve hedef HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0`.
+- Gitleaks 8.30.1, Base..HEAD aralığında 40/40 non-merge commit taradı; `no leaks found`. pip-audit temiz sonucu F-AUDIT-03 runtime hash/doğrulanabilirlik riskini kapatmaz.
+- Artifact `mo-chen-test-summary`, ID `16661549763`, 1022 bayt; SHA-256 `1cc6bb4e1a34181d18b8d995c6adcc117cb973564351c45b90e97b6074ed6fdb`. ZIP ve iç JSON sayaçları doğrulandı.
+- PATRON OWNER ankrajı [yorum #7668243006](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7668243006) Base/Target HEAD ve manifest SHA-256 `1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af` ile doğrulandı; bu ankraj yalnızca `a404c1ffd415be8c79b48f500406e00d203d35d0` için geçerlidir.
+- R3 audit raporu 14 GEÇTİ / 0 KALDI / 2 DOĞRULANAMADI ile **DOĞRULANAMADI** sonucundadır. F-PR3-08 artifact/log erişim bulgusu ham kanıtlar incelendikten sonra kapatıldı; F-PR3-10 PATRON ankrajı doğrulandıktan sonra kapatıldı.
+- F-PR3-11 dokümantasyon tutarlılığı düzeltmesi bu dokümantasyon senkronizasyonunda sunuluyor; yeni HEAD üzerinde bağımsız doğrulamadan önce kapatılmış sayılmaz. Denetçi oturum bağımsızlığı/provenance kanıtı yoksa unknown kalır.
+- Issue #2 güncel CI, artifact, PATRON ankrajı, R3 durumu, açık riskler ve sonraki adımlarla güncellendi.
+- Bu doküman commit'i yeni PR HEAD oluşturur. Run 49080252511 yalnızca kod HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için geçerlidir; bu commit'i doğrulamaz. Yeni HEAD kendi CI'sini, PATRON ankrajını ve bağımsız re-AUDIT'i bekler.
+- PR #3 açık/taslak kalır. F-06 HIGH ve F-AUDIT-03 MEDIUM açıktır; merge/release/deploy izni verilmemiştir.
+
+
 ## 0.1.0-mvp-draft — 2026-12-13 (PR #3 girintili code fence sertleştirmesi)
 
 - PATRON yorum parser'ı, CommonMark code fence açılışlarını 1–3 boşlukla girintili olduklarında da tanıyacak şekilde düzeltildi; açılış algılaması girintili satırları atlama işleminden önce yapılır.

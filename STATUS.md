@@ -1,23 +1,39 @@
 # MO CHEN STANDARD — Durum Kaydı
 
 **Güncelleme:** 2026-12-13 | **Sürüm:** 0.1.0-mvp-draft  
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 açık/taslak. Parser'ın 1–3 boşlukla girintili backtick/tilde code fence düzeltmesi kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` üzerinde CI'da 128/128 test ile doğrulandı; dokümantasyon senkronizasyonu ve yeni HEAD için son CI, PATRON ankrajı ve bağımsız re-AUDIT bekleniyor  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **Durum:** PR #1 birleşti; PR #3 açık/taslak ve merge edilmemiş. Son doğrulanmış kod HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için CI Run [49080252511](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511) başarılıdır. Bu belge senkronizasyonu yeni bir PR HEAD oluşturur; yeni HEAD'in CI'si, PATRON ankrajı ve bağımsız re-AUDIT'i henüz tamamlanmamıştır.  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
 **PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
 
+## PR #3 — Son doğrulanmış kod HEAD'i ve CI kanıtı (2026-12-13)
 
-## Güncel PR #3 kanıt durumu — 2026-12-13
+- **PR durumu:** Açık / taslak / merge edilmemiş; Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7`; son doğrulanmış kod HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0`.
+- **CI:** [Run 49080252511 — SUCCESS](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511). Python 3.11, Python 3.14.10 ve quality-gate job'ları başarılı.
+- **Testler:** 128/128 passed; 0 failed, skipped, flaky, interrupted, didNotRun, retry veya expected failure; 10/10 required check başarılı.
+- **Tested SHA:** `16bd2bbec57600b9c496c5bd7db780672b1237af`; GitHub commit nesnesinin ebeveynleri tam olarak Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve hedef HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0`.
+- **Gitleaks:** 8.30.1; Base..HEAD aralığındaki 40/40 non-merge commit tarandı; `no leaks found`.
+- **pip-audit:** `No known vulnerabilities found`. Bu çıktı F-AUDIT-03'ü kapatmaz; Action'ın kendi runtime bağımlılıklarının hash/doğrulanabilirlik riski açık kalır.
+- **Artifact:** `mo-chen-test-summary`, ID `16661549763`, 1022 bayt; ZIP SHA-256 `1cc6bb4e1a34181d18b8d995c6adcc117cb973564351c45b90e97b6074ed6fdb`. ZIP ve içindeki iki JSON dosyası açılarak doğrulandı.
+- **Parser düzeltmesi:** 1–3 boşlukla girintili backtick ve tilde code fence açılışları tanınır; fence içindeki sahte PATRON alanları top-level alan sayılmaz. Altı regresyon alt senaryosu kapsanır.
 
-- PR #3 Base SHA: `5b0a4dcd1e7034605c2990596254dec2b98c20a7`; parser düzeltmesi kod HEAD: `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d`.
-- Parser, 1–3 boşlukla girintilenmiş backtick ve tilde fence açılışlarını, içeriği top-level PATRON alanı olarak değerlendirmeden önce tanır. İki yeni test metodu altı kombinasyonu (1/2/3 boşluk × backtick/tilde) kapsar.
-- CI Run [49080030210](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080030210) — **SUCCESS**: Python 3.11, Python 3.14.10 ve quality-gate job'larının tamamı başarılı; **128/128** test, **0** fail/skip/flaky/interrupted/didNotRun/retry/expected failure; 10/10 required check success.
-- Tested SHA: `c0b75b67a35a81e742d4350e169712d0f627ef1f`; GitHub commit nesnesi imza doğrulaması başarılı, ebeveynleri tam Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d`.
-- Gitleaks 8.30.1: Base..HEAD aralığında **39/39 non-merge commit** tarandı; `no leaks found`. pip-audit: `No known vulnerabilities found`; bu sonuç F-AUDIT-03'ü kapatmaz.
-- Artifact `mo-chen-test-summary`, ID `16661797200`, 1021 bayt; ZIP SHA-256 `e003d75a673f42a50b74ef573b0d18cc9e1403a362719a28819b28decf178736`. ZIP içeriği açıldı; test-summary ve unit-test JSON sayaçları eşleşti.
-- Bu kanıt kod düzeltmesi HEAD `6d6d460...` içindir. Bu dokümantasyon senkronizasyonu ayrı bir commit oluşturur; o yeni PR HEAD kendi CI kontrolünden geçmeden yeni PATRON ankrajı veya bağımsız re-AUDIT başlatılmamalıdır.
-- Önceki PATRON yorumu [#7659804853](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7659804853), iki adet `- SHA-256:` satırı ve parser'ın beklediği biçimle uyuşmayan HEAD etiketi içerir; yeni yorum tek manifest `- SHA-256:` alanı ve `- Target HEAD SHA:` biçimiyle hazırlanmalıdır.
-- **Açık riskler:** F-06 HIGH (Pilot 1 ön koşulu) ve F-AUDIT-03 MEDIUM (Action runtime bağımlılıklarının hash kilidi) aynen açık kalır. PR #3 merge edilmemiştir; bağımsız AUDIT ve PATRON kabulü beklenir.
+## PATRON ankrajı ve bağımsız AUDIT durumu
+
+- **PATRON ankrajı doğrulandı:** [OWNER yorumu #7668243006](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7668243006), depo/PR/Base/Target HEAD ve manifest digest'ini doğru biçimde bağlar. Onaylı harici manifest: `contracts/audit-scope-manifests/pr-3-maintenance.json`, SHA-256 `1fa79cff7b9e5540c8d0f7824a4d3b7c13b314de180e03f3dd024648d2b715af`. Bu ankraj yalnızca Target HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için geçerlidir; sonraki dokümantasyon commit'ine otomatik taşınmaz.
+- **Son R3 raporu:** 14 GEÇTİ / 0 KALDI / 2 DOĞRULANAMADI; karar **DOĞRULANAMADI**. Raporun kapsamı `a404c1ffd415be8c79b48f500406e00d203d35d0` HEAD'idir; yeni dokümantasyon HEAD'i için sonuç değildir.
+- **F-PR3-08 — Artifact/log kanıtına erişim:** kapatıldı; artifact ZIP/digest/iç JSON'lar ve tam CI job logları elde edilerek incelendi.
+- **F-PR3-10 — PATRON ankrajı:** kapatıldı; yorum #7668243006 doğrulandı.
+- **F-PR3-11 — Dokümantasyon tutarlılığı:** bu takip commit'inde düzeltiliyor; kapanış yeni HEAD üzerinde bağımsız AUDITOR doğrulamasını bekler.
+- **AUDITOR bağımsızlığı:** DEV katkısı olmayan ayrı oturum/platform kanıtı mevcut raporda doğrulanamadı. Model adı veya denetçinin kendi beyanı tek başına kanıt değildir; doğrulanana kadar unknown kalır.
+
+## Açık riskler ve sonraki adımlar
+
+- **F-06 — HIGH / Pilot 1 ön koşulu:** PR tarafından değiştirilemeyen, sabitlenmiş ve bağımsız doğrulanabilir CI/quality-gate kaynağı kurulmalı.
+- **F-AUDIT-03 — MEDIUM:** `pypa/gh-action-pip-audit` Action'ının kendi runtime paketleri için hash/doğrulanabilirlik çözümü oluşturulmalı.
+- **Kaynak kurtarma:** 2.1.1 ve 2.1.2'nin özgün 18 dosyalık paketleri ile v0.2 ZIP gerçek kaynağından alınmalı; provenance, envanter ve SHA-256 doğrulanmalı. Mevcut placeholder dosyaları kaynak arşivlerinin tamamlandığı anlamına gelmez.
+- **Pilotlar:** PATRON'un seçeceği iki gerçek tüketici projede farklı teknoloji yığınlarıyla kurulum, CI, bağımsız AUDIT, PATRON kabulü, güncelleme ve rollback kanıtlanmalı.
+- **Yürütme sırası:** Bu doküman commit'inin CI/artifact/loglarını doğrula → PATRON'dan yeni HEAD'e bağlı ankraj al → ayrı ve katkısız oturumda 16 kontrolü kapsayan delta re-AUDIT yaptır → sonucu PATRON'a sun.
+- PR #3 açık/taslak kalır. DEV merge/release/deploy yapmaz. 1.0.0 veya production-ready iddiası için kaynak, güven sınırı, iki pilot ve release/operations kapıları tamamlanmalıdır.
 
 ## Son doğrulanan PR #1 kanıtı
 - PR #1, 2026-12-11 tarihinde PATRON tarafından Squash & Merge ile `main` dalına alındı.

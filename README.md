@@ -2,7 +2,7 @@
 
 **Bağımsız yazılım mühendisliği, geliştirme yönetişimi ve kanıt standardı.**
 
-> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; PR #3 açık/taslak. Parser code fence düzeltmesi CI Run 49080030210 ile 128/128 doğrulandı; 39/39 Gitleaks taraması başarılı. Yeni doküman HEAD'i için CI, PATRON ankrajı ve bağımsız re-AUDIT bekleniyor; F-06, F-AUDIT-03, kaynak kurtarma ve iki pilot açık.  
+> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; PR #3 açık/taslak ve merge edilmemiş. Son doğrulanmış kod HEAD `a404c1ffd415be8c79b48f500406e00d203d35d0` için CI Run [49080252511](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080252511) başarılı: 128/128 test, 40/40 Gitleaks taraması, 10/10 required check. PATRON ankrajı [#7668243006](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7668243006) bu HEAD'e bağlıdır. Bu doküman commit'inin yeni HEAD CI'si ve bağımsız re-AUDIT'i beklenir; F-06, F-AUDIT-03, F-PR3-11, kaynak kurtarma ve iki pilot açıktır. Ayrıntı: [STATUS](STATUS.md), [ROADMAP](ROADMAP.md), [Issue #2](https://github.com/beenmemed-design/MO-CHEN-STANDARD/issues/2).  
 > **Sürüm:** 0.1.0-mvp-draft
 
 MO CHEN, insan proje sahibinin doğal dilde verdiği hedefleri gereksinime, mimari plana, doğrulanabilir koda ve kontrollü yayına dönüştüren projelerden bağımsız bir standarttır.
