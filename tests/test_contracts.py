@@ -747,11 +747,11 @@ class ExternalManifestApprovalTests(unittest.TestCase):
         for indentation in (1, 2, 3):
             fence = fence_char * 3
             body = (
-                "## PATRON ONAYI\\n"
-                "**Karar:** ONAYLANDI\\n"
-                f"{' ' * indentation}{fence}markdown\\n"
-                f"{fields}\\n"
-                f"{' ' * indentation}{fence}\\n"
+                "## PATRON ONAYI\n"
+                "**Karar:** ONAYLANDI\n"
+                f"{' ' * indentation}{fence}markdown\n"
+                f"{fields}\n"
+                f"{' ' * indentation}{fence}\n"
             )
             with self.subTest(fence_char=fence_char, indentation=indentation), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "manifest.json"
