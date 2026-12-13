@@ -2,7 +2,7 @@
 
 **Bağımsız yazılım mühendisliği, geliştirme yönetişimi ve kanıt standardı.**
 
-> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; PR #3 teknik bakımı ve doğrulaması sürüyor; F-06, kaynak kurtarma ve iki pilot açık.  
+> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; PR #3 açık/taslak. Parser code fence düzeltmesi CI Run 49080030210 ile 128/128 doğrulandı; 39/39 Gitleaks taraması başarılı. Yeni doküman HEAD'i için CI, PATRON ankrajı ve bağımsız re-AUDIT bekleniyor; F-06, F-AUDIT-03, kaynak kurtarma ve iki pilot açık.  
 > **Sürüm:** 0.1.0-mvp-draft
 
 MO CHEN, insan proje sahibinin doğal dilde verdiği hedefleri gereksinime, mimari plana, doğrulanabilir koda ve kontrollü yayına dönüştüren projelerden bağımsız bir standarttır.

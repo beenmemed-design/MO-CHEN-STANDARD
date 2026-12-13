@@ -16,7 +16,7 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: F-PR3-02 delta parser düzeltmesi HEAD ec8569dbc1ed61cee1c6034afdd0f868a75d56b3 üzerinde CI geçti (126/126); bu doküman senkronizasyonu sonrası yeni HEAD CI, yeni PATRON ankrajı ve bağımsız delta re-AUDIT bekliyor**
+**Durum: PR #3 açık/taslak; 13 Aralık parser sertleştirme kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` üzerinde CI Run `49080030210` ile 128/128 test ve 39/39 Gitleaks taraması geçti. Bu dokümantasyon senkronizasyonu sonrası güncel PR HEAD için CI, yeni PATRON ankrajı ve bağımsız delta re-AUDIT gerekir.**
 
 PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir. Dolayısıyla PR #3 yalnızca dokümantasyon PR'ı değildir ve teknik değişikliklerin ön onay beklediği şeklinde yorumlanmamalıdır.
 
@@ -32,6 +32,8 @@ PR #3, dokümantasyon güncellemeleriyle birlikte teknik bakım da içerir. Koru
 - [x] F-PR3-02 delta bulgusunu düzelt: gerçek GitHub hard-break formatı ve normal/üç boşluk girintili lazy blockquote negatif testleri; commit `01a11429353e9f2595b042e5611064c2039ceb69` ve `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3`.
 - [x] Kod HEAD `ec8569dbc1ed61cee1c6034afdd0f868a75d56b3` CI/artifact kanıtı: Run `49011659262` success; 126/126 test; tested SHA `ec3bffa1260015ba74239690f5e114e91eaccdbe`; artifact `16633345230`, SHA-256 `2488dec2fb01a8660390492ab178b15ec0daf9c21bc7e2fda1b8fa0433a438ab` (ZIP içeriği açılıp digest doğrulandı).
 - [x] Düzeltilmiş kod/test baseline HEAD `09d4e0857007119f3915aeb054ddc8d5d7262100` için CI/artifact kanıtını doğrula: Run `49006759774` success; 124/124; tested SHA `ebb30080e9f63ec193abebcbaf7fb7a89ea172f8`; artifact `16630138902`, SHA-256 `286878dfc6744411d1b2090c2d53e7571ae0e9c8337fc71599a486fa2017f7db` (ZIP içeriği incelendi).
+- [x] İkinci denetçinin bulduğu girintili code fence parser kenar durumunu düzelt: 1–3 boşlukla açılan backtick ve tilde fence içerikleri top-level PATRON alanı sayılmaz; altı regresyon alt senaryosu eklendi.
+- [x] Kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` CI Run `49080030210`: Python 3.11/3.14.10 ve quality-gate SUCCESS; 128/128 test; Gitleaks 39/39; artifact `16661797200` SHA-256 `e003d75a673f42a50b74ef573b0d18cc9e1403a362719a28819b28decf178736`.
 - [ ] Bu doküman senkronizasyonu commit'i sonrası son PR HEAD üzerinde CI/artifact doğrulamasını tamamla; ardından yeni PATRON HEAD ankrajı al, ayrı/katkısız oturumda bağımsız delta re-AUDIT yaptır ve sonucu PATRON kabuline sun.
 - [ ] Eski PR #1 durumunu taşıyan Issue #2'yi gerçek güncel SHA, re-AUDIT bulguları ve açık işler ile güncelle.
 

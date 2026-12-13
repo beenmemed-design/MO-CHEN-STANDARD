@@ -1,5 +1,17 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-13 (PR #3 girintili code fence sertleştirmesi)
+
+- PATRON yorum parser'ı, CommonMark code fence açılışlarını 1–3 boşlukla girintili olduklarında da tanıyacak şekilde düzeltildi; açılış algılaması girintili satırları atlama işleminden önce yapılır.
+- Backtick ve tilde fence'leri için ayrı regresyon testleri eklendi; her test 1, 2 ve 3 boşluk girintisini doğrular (toplam altı negatif alt senaryo).
+- Kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d`, CI Run [49080030210](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49080030210) SUCCESS: Python 3.11, Python 3.14.10, quality-gate; **128/128** test; 0 fail/skip/flaky/interrupted/didNotRun/retry/expected failure; 10/10 required check.
+- Gitleaks 8.30.1 aynı Base..HEAD aralığında **39/39** non-merge commit taradı, `no leaks found`; pip-audit `No known vulnerabilities found` raporladı.
+- Tested SHA `c0b75b67a35a81e742d4350e169712d0f627ef1f`; ebeveynleri tam Base `5b0a4dcd1e7034605c2990596254dec2b98c20a7` ve kod HEAD `6d6d46021eea06d3bf1b60bde936c0d6f7abac4d` (GitHub commit API ile doğrulandı).
+- Artifact ID `16661797200`, 1021 bayt; ZIP SHA-256 `e003d75a673f42a50b74ef573b0d18cc9e1403a362719a28819b28decf178736`; ZIP indirildi, hash doğrulandı ve iki JSON içeriği açılıp sayaçları kontrol edildi.
+- Bu kayıt kod düzeltmesi HEAD'inin kanıtıdır. Takip eden dokümantasyon senkronizasyonu yeni HEAD oluşturur ve kendi PR CI'sinden geçmelidir. Yeni PATRON ankrajı ve bağımsız delta re-AUDIT beklenir; merge/release/deploy izni değildir.
+- F-06 HIGH ve F-AUDIT-03 MEDIUM açık kalır; pip-audit'in temiz sonucu Action runtime paketlerinin hash kilidini çözmez.
+
+
 ## 0.1.0-mvp-draft — 2026-12-12 (PR #3 F-PR3-02 delta düzeltmesi)
 
 - F-PR3-02 takip düzeltmesi: GitHub yorumlarındaki hard-line-break amaçlı sondaki boşluk/tab karakterleri ayrıştırma öncesi normalleştirilir; CommonMark/GFM blockquote satırları ve lazy continuation satırları boş satıra kadar top-level onay alanı sayılmaz.
