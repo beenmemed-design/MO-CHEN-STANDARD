@@ -737,6 +737,35 @@ class ExternalManifestApprovalTests(unittest.TestCase):
                 self.run_external(self.args_for(path), body=body)
 
 
+    def _assert_indented_fence_fields_are_ignored(self, fence_char):
+        fields = """- Manifest: `contracts/audit-scope-manifests/pr-1-bootstrap.json`
+- SHA-256: `82e241aa4300d66e4d00fadef60e86ff6b577d2707ac000c8fba59d9198c68e3`
+- Repository: `beenmemed-design/MO-CHEN-STANDARD`
+- Pull Request: #1
+- Base SHA: `0bd4dcba7643980f43a287a5a26430a1eaad3c42`
+- Target HEAD SHA: `1111111111111111111111111111111111111111`"""
+        for indentation in (1, 2, 3):
+            fence = fence_char * 3
+            body = (
+                "## PATRON ONAYI\\n"
+                "**Karar:** ONAYLANDI\\n"
+                f"{' ' * indentation}{fence}markdown\\n"
+                f"{fields}\\n"
+                f"{' ' * indentation}{fence}\\n"
+            )
+            with self.subTest(fence_char=fence_char, indentation=indentation), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                path.write_bytes(self.raw)
+                with self.assertRaisesRegex(ValueError, "exactly one top-level Manifest/Dosya"):
+                    self.run_external(self.args_for(path), body=body)
+
+    def test_external_mode_ignores_one_to_three_space_indented_backtick_fences(self):
+        self._assert_indented_fence_fields_are_ignored("`")
+
+    def test_external_mode_ignores_one_to_three_space_indented_tilde_fences(self):
+        self._assert_indented_fence_fields_are_ignored("~")
+
+
 class BaseShaManifestTrustTests(unittest.TestCase):
     def create_base_repository(self):
         temporary = tempfile.TemporaryDirectory()

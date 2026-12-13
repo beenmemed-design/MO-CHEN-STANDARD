@@ -89,14 +89,17 @@ def top_level_markdown_lines(body: str) -> list[str]:
         if re.match(r"^ {0,3}>", line):
             in_blockquote = True
             continue
-        if line[0] in " \t":
-            continue
+        # CommonMark fenced blocks may start after up to three leading spaces.
+        # Detect the opener before discarding indented lines, otherwise the
+        # fence contents could be misread as top-level PATRON approval fields.
         opener = re.match(r"^ {0,3}(\x60{3,}|~{3,})(.*)$", line)
         if opener:
             fence, info = opener.groups()
             if fence[0] != "\x60" or "\x60" not in info:
                 in_fence = (fence[0], len(fence))
                 continue
+        if line[0] in " \t":
+            continue
         visible.append(line)
     return visible
 
