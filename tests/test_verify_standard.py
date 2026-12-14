@@ -13,9 +13,12 @@ from verify_standard import REQUIRED, validate_repository  # noqa: E402
 
 
 class VerifyStandardTests(unittest.TestCase):
-    def test_pr_specific_historical_review_is_not_required(self):
-        self.assertNotIn("reviews/google-ai-studio-pr1-review-2026-12-08.md", REQUIRED)
-        self.assertIn("reviews/README.md", REQUIRED)
+    def test_archival_advisory_reviews_are_not_required_inputs(self):
+        review_requirements = [path for path in REQUIRED if path.startswith("reviews/")]
+        self.assertEqual(["reviews/README.md"], review_requirements)
+        self.assertIn("ROADMAP.md", REQUIRED)
+        self.assertIn("adapters/github/patron_approval.py", REQUIRED)
+        self.assertIn("tests/test_github_adapter.py", REQUIRED)
 
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:

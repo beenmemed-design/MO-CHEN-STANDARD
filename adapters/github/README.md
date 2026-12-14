@@ -47,3 +47,10 @@ CORE, provider-neutral olay kategorileri kullanır. GitHub adaptörü gerçek ol
 Base SHA, PR HEAD SHA ve CI Tested SHA farklı anlamdadır. pull_request olayında Base/HEAD payload'dan, Tested SHA gerçek workflow run'ından alınır. Tested SHA, HEAD ise doğrudan eşleşir; farklıysa gerçek Git commit nesnesinin tam iki ebeveyni Base ve HEAD olmalıdır. PR'ın JSON raporundaki parent listesi tek başına güvenilir kanıt değildir. push olayında PR Base/HEAD boş olabilir. merge_group için merge-queue test adayı ayrıca doğrulanır. workflow_dispatch tek başına PR kabul kanıtı değildir. github.sha her olayda PR HEAD değildir. PR HEAD değişirse eski CI/audit kanıtı geçersizdir. Skip istisnaları, `verification/SKIP-POLICY.json` dosyasının PR Base SHA sürümünden okunur; PR'da değiştirilen yeni allowlist kendi CI koşumuna yetki vermez.
 
 Public okuma, dış AI araçlarına write/admin yetkisi vermez. Bu deponun CI'si yalnız standardın kendi dosyalarını doğrular; tüketici projelerin E2E/production kalitesini kanıtlamaz.
+
+
+## Uygulama sınırı
+- `patron_approval.py`, PATRON'un GitHub PR yorumundaki açık onayını GitHub API üzerinden doğrular.
+- Genel sözleşme doğrulayıcısı (`tools/validate_contracts.py`) sağlayıcıya özgü HTTP başlıkları, yorum URL ayrıştırması veya GitHub kimlik uç noktaları içermez; adapter fonksiyonunu çağırır.
+- İsteğe bağlı `GITHUB_TOKEN` yalnız okuma amaçlı GitHub API çağrısında kullanılır. Token yoksa public depo için anonim okuma denenir; API reddi doğrulama hatasıdır.
+- Adapter testleri ağ taşıma katmanını mock eder; testler gerçek GitHub API üzerinde değişiklik yapmaz.
