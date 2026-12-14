@@ -1,7 +1,7 @@
 # MO CHEN STANDARD — Durum Kaydı
 
 **Güncelleme:** 2026-12-14 | **Sürüm:** 0.1.0-mvp-draft
-**verified_through_main_sha:** `5b3676c5883f626cc30ef2b6061d043bf5fe3320`  
+**verified_through_main_sha:** `5b3676c5883f626cc30ef2b6061d043bf5fe3320`
 **Depo:** beenmemed-design/MO-CHEN-STANDARD | **PR #3:** 2026-12-14 tarihinde Squash & Merge edildi; merge commit `5b3676c5883f626cc30ef2b6061d043bf5fe3320`. Bu dosya `verified_through_main_sha` değerinde doğrulanmış tarihli snapshot'tır; canlı PR/CI durumunun aynası değildir. Canlı durum için [PR #3](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3), [GitHub Actions](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions) ve [Issue #2](https://github.com/beenmemed-design/MO-CHEN-STANDARD/issues/2) esas alınır.  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
