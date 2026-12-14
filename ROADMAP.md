@@ -16,7 +16,7 @@ Bu yol haritası tamamlanmış işleri, açık riskleri ve 1.0.0 ön koşulları
 Bu aşama yalnızca ilk uygulanabilir çekirdek taslağını tamamlar; 1.0.0 veya üretim hazırlığını kanıtlamaz.
 
 ## Aşama 1 — Bakım ve proje hafızası
-**Durum: PR #3 açık/taslak. Son tamamlanmış CI snapshot'ı dokümantasyon commit'i `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65` için Run 49113578134 SUCCESS'tir. Bu dosya tarihli kanıt kaydıdır; canlı branch HEAD/CI durumu PR ve Actions üzerinden izlenir.**
+**Durum: PR #3 BİRLEŞTİ — 2026-12-14, merge commit `5b3676c5883f626cc30ef2b6061d043bf5fe3320`.** Post-merge CI Run [49371279228](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49371279228) SUCCESS'tir. Aşağıdaki maddeler PR #3'ün tarihsel kapsamını ve merge sonrası kalan bağımsız işleri ayırır.
 
 PR #3 teknik bakım ve dokümantasyon içerir. Korumalı teknik yollar için PATRON ön onayı [#7626854178](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7626854178) yorumuyla, PR #3 Base SHA'sı ve dosya kapsamı belirtilerek verilmiştir.
 
@@ -32,7 +32,7 @@ PR #3 teknik bakım ve dokümantasyon içerir. Korumalı teknik yollar için PAT
 - [ ] **F-PR3-11** dokümantasyon tutarlılığı düzeltmesini yeni HEAD üzerinde bağımsız doğrulat.
 - [ ] Auditor independence provenance kanıtlanamazsa unknown bırak; model adı veya öz-beyanla GEÇTİ sayma.
 
-**Açık riskler:** F-06 HIGH (Pilot 1 ön koşulu) ve F-AUDIT-03 MEDIUM açık. F-PR3-11 ve auditor independence teyit bekler. 1.0.0 için kaynak kurtarma, iki farklı stack pilotu ve release/operations kanıtı gereklidir. PR #3 merge/release/deploy izni değildir.
+**Açık riskler:** F-06 HIGH (Pilot 1 ön koşulu) ve F-AUDIT-03 MEDIUM açık. F-PR3-11 ve auditor independence teyit bekler. 1.0.0 için kaynak kurtarma, iki farklı stack pilotu ve release/operations kanıtı gereklidir. PR #3 merge edilmiştir; bu tarihsel kayıt yeni değişiklikler için merge/release/deploy izni değildir.
 
 **Durum kaydı ilkesi:** Markdown dosyaları tarihli kanıt snapshot'larıdır. Her doküman commit'inin kendi CI sonucunu aynı commit'e yazmak yeni bir commit ve yeni CI döngüsü üretir. Bu nedenle canlı HEAD ve son check durumu GitHub PR/Actions üzerinden okunur; bu dosyalar doğrulanmış kanıt geçmişini kaydeder.
 
