@@ -26,7 +26,7 @@ REQUIRED = [
     "verification/PILOT-PLAN.md", "verification/SMOKE-TESTS.md",
     "verification/SKIP-POLICY.json", "decisions/ADR-0001-MVP.md",
     "decisions/ADR-0002-bootstrap-exception-and-protected-paths.md",
-    "reviews/README.md",
+    "reviews/README.md", "decisions/README.md",
     "pyproject.toml",
 ]
 
@@ -42,8 +42,52 @@ def validate_repository(root: Path, required: list[str] | None = None) -> list[s
         if not (root / path).is_file()
     ]
     agents = root / "AGENTS.md"
-    if agents.is_file() and len(agents.read_text(encoding="utf-8").splitlines()) > 60:
-        errors.append("AGENTS.md must remain a short entry index (maximum 60 lines)")
+    if agents.is_file():
+        agents_text = agents.read_text(encoding="utf-8")
+        if len(agents_text.splitlines()) > 60:
+            errors.append("AGENTS.md must remain a short entry index (maximum 60 lines)")
+        for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI"):
+            if required_text not in agents_text:
+                errors.append(f"AGENTS.md missing continuity safeguard: {required_text}")
+
+    status = root / "STATUS.md"
+    if status.is_file():
+        status_text = status.read_text(encoding="utf-8")
+        if not re.search(r"(?m)^\\*\\*verified_through_main_sha:\\*\\* `[0-9a-f]{40}`$", status_text):
+            errors.append("STATUS.md must declare a full verified_through_main_sha")
+        if "tarihli" not in status_text.lower() or "canlı" not in status_text.lower():
+            errors.append("STATUS.md must distinguish its dated snapshot from live GitHub state")
+
+    starter = root / "templates" / "PROJECT-STARTER.md"
+    if starter.is_file():
+        starter_text = starter.read_text(encoding="utf-8")
+        for required_text in ("## Veri sınırları", "Gitleaks", "kişisel veri"):
+            if required_text.lower() not in starter_text.lower():
+                errors.append(f"PROJECT-STARTER.md missing privacy safeguard: {required_text}")
+
+    adr_index = root / "decisions" / "README.md"
+    if adr_index.is_file():
+        adr_text = adr_index.read_text(encoding="utf-8")
+        for required_text in ("taslak", "patron_onayli", "gecersiz_kilindi", "geriye dönük", "DOĞRULANAMADI"):
+            if required_text.lower() not in adr_text.lower():
+                errors.append(f"decisions/README.md missing ADR lifecycle safeguard: {required_text}")
+
+    protected_adr = root / "decisions" / "ADR-0002-bootstrap-exception-and-protected-paths.md"
+    if protected_adr.is_file() and "- decisions/**" not in protected_adr.read_text(encoding="utf-8"):
+        errors.append("ADR-0002 protected paths must include decisions/**")
+
+    for platform_path in (
+        "platforms/chatgpt-projects/INSTRUCTIONS.md",
+        "platforms/claude/INSTRUCTIONS.md",
+        "platforms/google-ai-studio-build/SETUP.md",
+        "platforms/google-ai-studio-build/PROMPTS.md",
+    ):
+        document = root / platform_path
+        if document.is_file():
+            platform_text = document.read_text(encoding="utf-8")
+            for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI"):
+                if required_text not in platform_text:
+                    errors.append(f"{platform_path} missing cross-platform safeguard: {required_text}")
 
     for document in sorted(root.rglob("*.md")):
         if ".git" in document.parts:
