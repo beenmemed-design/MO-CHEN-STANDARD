@@ -53,7 +53,7 @@ def validate_repository(root: Path, required: list[str] | None = None) -> list[s
     status = root / "STATUS.md"
     if status.is_file():
         status_text = status.read_text(encoding="utf-8")
-        if not re.search(r"(?m)^\*\*verified_through_main_sha:\*\* `[0-9a-f]{40}`$", status_text):
+        if not re.search(r"(?m)^\*\*verified_through_main_sha:\*\* `[0-9a-f]{40}`[ \\t]*$", status_text):
             errors.append("STATUS.md must declare a full verified_through_main_sha")
         if "tarihli" not in status_text.lower() or "canlı" not in status_text.lower():
             errors.append("STATUS.md must distinguish its dated snapshot from live GitHub state")
