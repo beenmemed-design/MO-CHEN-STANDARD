@@ -30,6 +30,7 @@ PATRON, yalnız bu ilk kuruluş PR'ı için şu sınırlarla istisna verir:
 - .github/pull_request_template.md
 - AGENTS.md
 - adapters/github/**
+- decisions/**
 - platforms/** içindeki rol/ajan yönergeleri
 - verification/** içindeki zorunlu kalite ve kabul testleri
 
