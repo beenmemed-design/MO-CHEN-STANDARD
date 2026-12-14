@@ -1,7 +1,8 @@
 # MO CHEN STANDARD — Durum Kaydı
 
-**Güncelleme:** 2026-12-13 | **Sürüm:** 0.1.0-mvp-draft  
-**Depo:** beenmemed-design/MO-CHEN-STANDARD | **PR #3:** Açık / taslak / merge edilmemiş. Bu dosya son tamamlanmış CI kanıtına dayalı tarihli bir snapshot'tır; branch'in canlı HEAD/CI durumunun aynası değildir. Canlı durum için [PR #3](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3), [GitHub Actions](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions) ve [Issue #2](https://github.com/beenmemed-design/MO-CHEN-STANDARD/issues/2) esas alınır.  
+**Güncelleme:** 2026-12-14 | **Sürüm:** 0.1.0-mvp-draft
+**verified_through_main_sha:** `5b3676c5883f626cc30ef2b6061d043bf5fe3320`  
+**Depo:** beenmemed-design/MO-CHEN-STANDARD | **PR #3:** 2026-12-14 tarihinde Squash & Merge edildi; merge commit `5b3676c5883f626cc30ef2b6061d043bf5fe3320`. Bu dosya `verified_through_main_sha` değerinde doğrulanmış tarihli snapshot'tır; canlı PR/CI durumunun aynası değildir. Canlı durum için [PR #3](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3), [GitHub Actions](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions) ve [Issue #2](https://github.com/beenmemed-design/MO-CHEN-STANDARD/issues/2) esas alınır.  
 **PR #1 merge commit:** `5b0a4dcd1e7034605c2990596254dec2b98c20a7`  
 **PR #1 Base:** `0bd4dcba7643980f43a287a5a26430a1eaad3c42`  
 **PR #1 HEAD:** `307e49b96377a4b1a97b926b215c4d176a8f0145`
@@ -36,7 +37,7 @@ Bu snapshot, dokümantasyon senkronizasyonunun ilk commit'i olan `8e6ec82269b9e2
 - **Kaynak kurtarma:** 2.1.1 ve 2.1.2 özgün 18 dosyalık paketleri ile v0.2 ZIP gerçek kaynağından alınmalı; provenance, envanter ve SHA-256 doğrulanmalı. Placeholder'lar tam kaynak değildir.
 - **Pilotlar:** PATRON'un seçeceği iki gerçek tüketici projede farklı teknoloji yığınlarıyla kurulum, CI, bağımsız AUDIT, PATRON kabulü, update ve rollback doğrulanmalı.
 - **Sıradaki sıra:** canlı PR HEAD/CI'yi doğrula → PATRON yeni HEAD ankrajı → ayrı ve katkısız oturumda 16 zorunlu check için bağımsız delta re-AUDIT → raporu PATRON'a sun.
-- PR #3 açık/taslak kalır. DEV merge/release/deploy yapmaz. 1.0.0 veya production-ready iddiası için güven sınırı, tedarik zinciri, kaynak kurtarma, iki pilot ve release/operations kapıları tamamlanmalıdır.
+- PR #3 merge edilmiştir. DEV merge/release/deploy yapmaz. 1.0.0 veya production-ready iddiası için güven sınırı, tedarik zinciri, kaynak kurtarma, iki pilot ve release/operations kapıları tamamlanmalıdır.
 
 ## Son doğrulanan PR #1 kanıtı
 - PR #1, 2026-12-11 tarihinde PATRON tarafından Squash & Merge ile `main` dalına alındı.
@@ -94,4 +95,6 @@ PR #1 kapsamında zorunlu denetim check kimliklerinin rapordan bağımsız scope
 5. PATRON'un belirlediği iki farklı teknoloji yığınındaki gerçek pilotu tamamla.
 6. Kurulum/güncelleme/rollback, güvenlik, dokümantasyon ve işletim kabul kriterleri geçmeden 1.0.0 yayımlama.
 
-**Son durum:** PR #1 birleşti; bu depo hâlâ taslak standarttır. 1.0.0, canlı sistem veya genel üretim hazırlığı iddiası yoktur.
+**PR #3 merge sonrası doğrulama:** PR #3 merge commit `5b3676c5883f626cc30ef2b6061d043bf5fe3320`; post-merge CI Run [49371279228](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49371279228) SUCCESS (Python 3.11, Python 3.14.10 ve quality-gate). Bu snapshot canlı HEAD/CI yerine geçmez; `verified_through_main_sha` yalnızca bu kayıtların dayandığı main commit'ini belirtir.
+
+**Son durum:** PR #1 ve PR #3 birleşti; bu depo hâlâ taslak standarttır. 1.0.0, canlı sistem veya genel üretim hazırlığı iddiası yoktur.
