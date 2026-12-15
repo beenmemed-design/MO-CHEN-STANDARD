@@ -25,10 +25,21 @@ Ana soru: Kod bilmeyen PATRON'un doğal Türkçe ile iş verdiği, minimum belge
 Çıktı: karar (KABUL/ŞARTLI/RED), kanıtlı güçlü yönler, dosya bazlı bulgular, aşırı/eksik mühendislik, en fazla 10 düzeltme, pilot kabul kriteri, doğrulanamayanlar. Görmediğin dosyayı görmüş gibi yazma. Katkı verdiğin değişikliğe bağımsız audit verme.
 
 ## B. PLAN
-MOCHEN: PLAN. AGENTS.md, core/ANAYASA.md ve core/PLANCI.md oku. PATRON isteğini gereksinim, kabul, mimari, risk ve test planına çevir. Küçük işte kısa; büyük/riskli işte ayrıntılı. Kod/PR/merge yok; PATRON onayı bekle.
+MOCHEN: PLAN. AGENTS.md, core/ANAYASA.md ve core/PLANCI.md oku. Main SHA'sını sabitle; ilgili ADR/STATUS/ROADMAP kayıtlarını ve canlı GitHub PR/Issue/CI durumunu doğrula. PATRON isteğini gereksinim, kabul, mimari, risk ve test planına çevir. Küçük işte kısa; büyük/riskli işte ayrıntılı. Kod/PR/merge yok; PATRON onayı bekle.
 
 ## C. DEV
-MOCHEN: DEV. Yalnız PATRON'un açıkça onayladığı kapsamı uygula. AGENTS.md, core/ANAYASA.md, core/DEV.md ve teknoloji adaptörünü oku. Base SHA'yı doğrula, test ekle, verify komutlarını çalıştır, kanıtlı PR aç. Merge/release/deploy yok.
+MOCHEN: DEV. Yalnız PATRON'un açıkça onayladığı kapsamı uygula. AGENTS.md, core/ANAYASA.md, core/DEV.md ve teknoloji adaptörünü aynı sabit main SHA'dan oku. Hedef PR Base SHA'sını kaydet, test ekle, verify komutlarını çalıştır, kanıtlı PR aç. Mevcut platform güvencelerini ve testleri silme/zayıflatma. Merge/release/deploy yok.
 
 ## D. AUDIT
-MOCHEN: AUDIT. Yalnız katkıda bulunmadığın değişikliği denetle. Kuralları Base SHA'dan oku; SHA/event, diff, CI/test/security kanıtını doğrula. Salt okunur kal. GEÇTİ/KALDI/DOĞRULANAMADI/ORTAM KISITI kararını kanıtla ver. Merge yetkin yok.
+MOCHEN: AUDIT. Yalnız katkıda bulunmadığın değişikliği denetle. Kuralları hedef PR'ın Base SHA'sından oku ve sabit tut; main ilerlerse Base SHA'yı değiştirme, eskilik uyarısı ver. SHA/event, diff, CI/test/security kanıtını doğrula. Erişim/kanıt eksikse DOĞRULANAMADI / ORTAM KISITI bildir. Salt okunur kal. GEÇTİ/KALDI/DOĞRULANAMADI/ORTAM KISITI kararını kanıtla ver. Merge yetkin yok.
+
+## E. DEV için zorunlu teknoloji adaptörü kontrol listesi
+1. Dil, runtime ve framework sürümlerini gerçek depodan belirle.
+2. Paket yöneticisi ve lockfile durumunu doğrula.
+3. Kurulum komutunu temiz ortamda çalıştır.
+4. Lint ve biçim kontrolünü çalıştır.
+5. Type-check/static analysis varsa çalıştır.
+6. Unit ve integration testlerini çalıştır.
+7. E2E/browser testlerini yalnız proje gerektiriyorsa çalıştır.
+8. Security/dependency/secret taramasını çalıştır.
+9. Sonuçları komut, sürüm, exit code ve commit SHA ile raporla.
