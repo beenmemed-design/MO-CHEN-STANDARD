@@ -214,16 +214,42 @@ class ApprovalTests(unittest.TestCase):
 
 class CheckRunTests(unittest.TestCase):
     def test_existing_check_run_reused_and_updated(self):
-        api=Mock()
-        api.get.return_value={"check_runs":[{"id":42,"name":"trusted-policy-gate",
-          "external_id":f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
-          "app":{"id":100},"created_at":"2026-12-17T00:00:00Z"}]}
-        api.patch.return_value={"id":42,"app":{"id":100}}
-        check=CheckRun(api,100,HEAD)
+        api = Mock()
+        api.get.return_value = {
+            "check_runs": [
+                {
+                    "id": 41,
+                    "name": "trusted-policy-gate",
+                    "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                    "app": {"id": 100},
+                    "started_at": "2026-12-16T23:00:00Z",
+                },
+                {
+                    "id": 42,
+                    "name": "trusted-policy-gate",
+                    "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                    "app": {"id": 100},
+                    "started_at": "2026-12-17T00:00:00Z",
+                },
+            ]
+        }
+        api.patch.return_value = {"id": 42, "app": {"id": 100}}
+        check = CheckRun(api, 100, HEAD)
         check.start("https://github.com/example/pr/7")
-        self.assertEqual(42,check.id)
-        check.finish("success","Passed","Evidence","https://github.com/example/pr/7")
-        self.assertEqual("success",api.patch.call_args.args[1]["conclusion"])
+        self.assertEqual(42, check.id)
+        start_payload = api.patch.call_args_list[0].args[1]
+        self.assertNotIn("head_sha", start_payload)
+        self.assertEqual("in_progress", start_payload["status"])
+        check.finish("success", "Passed", "Evidence", "https://github.com/example/pr/7")
+        self.assertEqual("success", api.patch.call_args.args[1]["conclusion"])
+
+    def test_new_check_run_creation_keeps_head_sha(self):
+        api = Mock()
+        api.get.return_value = {"check_runs": []}
+        api.post.return_value = {"id": 43, "app": {"id": 100}}
+        check = CheckRun(api, 100, HEAD)
+        check.start("https://github.com/example/pr/7")
+        self.assertEqual(HEAD, api.post.call_args.args[1]["head_sha"])
     def test_new_check_run_created_by_expected_app(self):
         api=Mock()
         api.get.return_value={"check_runs":[]}
