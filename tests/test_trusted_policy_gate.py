@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tools"))
 from trusted_policy_gate import (  # noqa: E402
     OWNER_ID, REPO, WORKFLOW_ID, EXTRA, REQUIRED, GateError, GitHub,
-    CheckRun, base_patterns, changed_files, evaluate, file_digest, grouped,
+    CheckRun, base_patterns, changed_files, digest as file_digest, evaluate, grouped,
     parse_approval, patron_approval, protected, resolve, valid_path,
 )
 
