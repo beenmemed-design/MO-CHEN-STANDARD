@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Trusted Base-SHA policy gate; never checkout or execute pull-request code."""
+# ruff: noqa: E701, E702  # compact guard clauses; all policy branches remain explicit
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
