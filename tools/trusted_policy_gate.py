@@ -2,7 +2,16 @@
 """Trusted Base-SHA policy gate; never checkout or execute pull-request code."""
 # ruff: noqa: E701, E702  # compact guard clauses; all policy branches remain explicit
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
