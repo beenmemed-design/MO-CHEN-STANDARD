@@ -1,12 +1,14 @@
 """Security regression tests for the F-06 trusted policy gate."""
 # ruff: noqa: E701, E702  # compact test fixtures/assertions
 from __future__ import annotations
-import base64, json, sys, unittest
+import base64
+import sys
+import unittest
 from pathlib import Path
 from unittest.mock import Mock
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tools"))
-from trusted_policy_gate import (
+from trusted_policy_gate import (  # noqa: E402
     OWNER_ID, REPO, WORKFLOW_ID, EXTRA, REQUIRED, GateError, GitHub,
     CheckRun, base_patterns, changed_files, evaluate, file_digest, grouped,
     parse_approval, patron_approval, protected, resolve, valid_path,
