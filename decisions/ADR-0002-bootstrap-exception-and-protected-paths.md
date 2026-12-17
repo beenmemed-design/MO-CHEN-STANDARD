@@ -75,7 +75,7 @@ Base SHA `0bd4dcba7643980f43a287a5a26430a1eaad3c42` does not contain an audit sc
 
 ### GitHub App ve token sınırları
 
-- MO CHEN Trusted Policy Gate App yalnız MO-CHEN-STANDARD deposuna kurulur. Checks: Read & write ve Commit statuses: Read & write gerekir; diğer depo izinleri No access, webhook Inactive olur.
+- MO CHEN Trusted Policy Gate App yalnız MO-CHEN-STANDARD deposuna kurulur. Yalnız Checks: Read & write gerekir; Commit statuses ve diğer depo izinleri No access, webhook Inactive olur.
 - trusted-gate Environment yalnız main dalına izin verir. TRUSTED_GATE_APP_ID Environment variable; TRUSTED_GATE_APP_PRIVATE_KEY Environment secret olarak tutulur.
 - GITHUB_TOKEN yalnız contents: read, pull-requests: read ve issues: read kullanır. Check Run yazımı ayrı App installation token ile yapılır; token tek repo ve checks: write izniyle daraltılır.
 - App ID, Installation ID ve Ruleset integration_id farklı kimliklerdir. Ruleset beklenen kaynak alanında yalnız App integration_id seçilir.
@@ -87,7 +87,9 @@ Base SHA `0bd4dcba7643980f43a287a5a26430a1eaad3c42` does not contain an audit sc
 
 ### PATRON ön onay yorum şablonu
 
-PATRON, PR Conversation alanına aşağıdaki şablonu güncel değerlerle doldurarak yazar:
+Bu yedi satırlık SHA/dosya özeti şablonu yalnızca MO-CHEN-STANDARD çekirdek deposunun kendi F-06 bootstrap kilidine özgü istisnadır. Pilot 1/2 veya başka tüketici projelere taşınmaz. Tüketici projelerde PATRON doğal dilde karar verir; gerekli SHA ve dosya kapsamı ankrajını PLANCI/DEV araçları üretir, doğrulama adaptörü gerçek OWNER kararını bu bağlama eşler. PATRON JSON, YAML veya kriptografik onay formu doldurmak zorunda bırakılamaz.
+
+PATRON, yalnız bu çekirdek depo PR'ında PR Conversation alanına aşağıdaki şablonu güncel değerlerle yazar:
 
 ~~~text
 **MO CHEN TRUSTED POLICY GATE APPROVAL**

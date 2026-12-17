@@ -1,5 +1,4 @@
 """Security regression tests for the F-06 trusted policy gate."""
-# ruff: noqa: E701, E702  # compact test fixtures/assertions
 from __future__ import annotations
 import base64
 import sys
@@ -38,7 +37,7 @@ def approval_body(number, base, head, records):
 class WorkflowResolutionTests(unittest.TestCase):
     def setUp(self):
         self.event={
-          "workflow_id":WORKFLOW_ID,"event":"pull_request","head_sha":HEAD,
+          "workflow_id":WORKFLOW_ID,"event":"pull_request","conclusion":"success","head_sha":HEAD,
           "head_branch":"feature/test",
           "head_repository":{"full_name":"fork/repo","owner":{"login":"fork"}},
           "pull_requests":[],
@@ -57,12 +56,30 @@ class WorkflowResolutionTests(unittest.TestCase):
         e={"workflow_run":dict(self.event,workflow_id=123)}
         self.assertEqual([],resolve(api,e,"workflow_run"))
         api.pages.assert_not_called()
-    def test_wrong_head_repo_does_not_match(self):
-        api=Mock()
-        api.get.return_value={"full_name":REPO,"owner":{"type":"User","id":OWNER_ID}}
-        api.pages.return_value=[pr(7,sha="3"*40)]
+    def test_non_success_workflow_run_is_ignored(self):
+        api = Mock()
+        api.get.return_value = {"full_name": REPO, "owner": {"type": "User", "id": OWNER_ID}}
+        event = {"workflow_run": dict(self.event, conclusion="cancelled")}
+        self.assertEqual([], resolve(api, event, "workflow_run"))
+        api.pages.assert_not_called()
+
+    def test_superseded_head_sha_is_ignored(self):
+        api = Mock()
+        api.get.return_value = {"full_name": REPO, "owner": {"type": "User", "id": OWNER_ID}}
+        api.pages.return_value = [pr(7, sha="3" * 40)]
+        self.assertEqual([], resolve(api, {"workflow_run": self.event}, "workflow_run"))
+
+    def test_matching_sha_with_wrong_fork_identity_fails_closed(self):
+        api = Mock()
+        api.get.return_value = {"full_name": REPO, "owner": {"type": "User", "id": OWNER_ID}}
+        changed_pr = pr()
+        changed_pr["head"]["repo"] = {
+            "full_name": "other/repo",
+            "owner": {"login": "other"},
+        }
+        api.pages.return_value = [changed_pr]
         with self.assertRaises(GateError):
-            resolve(api,{"workflow_run":self.event},"workflow_run")
+            resolve(api, {"workflow_run": self.event}, "workflow_run")
     def test_duplicate_open_pr_head_is_marked_ambiguous(self):
         items=grouped([pr(7),pr(8)])
         self.assertTrue(items[0]["ambiguous"])
@@ -106,21 +123,27 @@ class PaginationAndPathTests(unittest.TestCase):
     def test_api_rejects_untrusted_link(self):
         api=GitHub("token")
         api.request=Mock(return_value=([{"x":1}],{"Link":'<https://evil.example/p>; rel="next"'}))
-        with self.assertRaises(GateError):api.pages("/repos/a/b/pulls")
+        with self.assertRaises(GateError):
+            api.pages("/repos/a/b/pulls")
     def test_101_files_returned_across_two_pages(self):
         api=GitHub("token")
         api.pages=Mock(return_value=[{"filename":f"file-{i}.txt","status":"modified"} for i in range(101)])
         self.assertEqual(101,len(changed_files(api,7,101)))
     def test_3001_files_fail_closed_before_api(self):
-        api=GitHub("token"); api.pages=Mock()
-        with self.assertRaises(GateError):changed_files(api,7,3001)
+        api=GitHub("token")
+        api.pages=Mock()
+        with self.assertRaises(GateError):
+            changed_files(api,7,3001)
         api.pages.assert_not_called()
     def test_file_count_mismatch_fail_closed(self):
-        api=GitHub("token"); api.pages=Mock(return_value=[{"filename":"a","status":"modified"}])
-        with self.assertRaises(GateError):changed_files(api,7,2)
+        api=GitHub("token")
+        api.pages=Mock(return_value=[{"filename":"a","status":"modified"}])
+        with self.assertRaises(GateError):
+            changed_files(api,7,2)
     def test_invalid_traversal_path_rejected(self):
         for path in ("../secret","a/../b","/root","a\\b"):
-            with self.subTest(path=path),self.assertRaises(GateError):valid_path(path)
+            with self.subTest(path=path),self.assertRaises(GateError):
+                valid_path(path)
     def test_rename_from_protected_path_is_detected(self):
         result=protected([{"filename":"docs/new.md","previous_filename":"tools/old.py","status":"renamed"}],("tools/**",))
         self.assertEqual(1,len(result))
@@ -133,8 +156,10 @@ class PaginationAndPathTests(unittest.TestCase):
         items=sorted(REQUIRED)
         lines=[]
         for item in items:
-            if item=="platforms/**": item="platforms/** içindeki rol/ajan yönergeleri"
-            elif item=="verification/**": item="verification/** içindeki zorunlu kalite ve kabul testleri"
+            if item=="platforms/**":
+                item="platforms/** içindeki rol/ajan yönergeleri"
+            elif item=="verification/**":
+                item="verification/** içindeki zorunlu kalite ve kabul testleri"
             lines.append("- "+item)
         text="## Karar 5-A — Korumalı dosyalar\n"+"\n".join(lines)+"\n"
         api=Mock()
@@ -155,28 +180,36 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(file_digest(self.records),fields["digest"])
     def test_approval_inside_fence_rejected(self):
         t=chr(96)
-        with self.assertRaises(GateError):parse_approval(t*3+"text\n"+self.body+t*3)
+        with self.assertRaises(GateError):
+            parse_approval(t*3+"text\n"+self.body+t*3)
     def test_approval_inside_blockquote_rejected(self):
         quoted="\n".join("> "+x for x in self.body.splitlines())
-        with self.assertRaises(GateError):parse_approval(quoted)
+        with self.assertRaises(GateError):
+            parse_approval(quoted)
     def test_duplicate_decision_rejected(self):
-        with self.assertRaises(GateError):parse_approval(self.body+"- Decision: ONAYLANDI\n")
+        with self.assertRaises(GateError):
+            parse_approval(self.body+"- Decision: ONAYLANDI\n")
     def test_file_digest_is_order_independent(self):
         reverse=list(reversed(self.records))
         self.assertEqual(file_digest(self.records),file_digest(reverse))
     def test_owner_approval_passes_when_comment_stable(self):
         c={"id":1,"updated_at":"2026-12-17T00:00:00Z","body":self.body,
            "user":{"id":OWNER_ID},"author_association":"OWNER"}
-        api=Mock();api.pages.side_effect=[[c],[c]]
+        api=Mock()
+        api.pages.side_effect=[[c],[c]]
         ok,d=patron_approval(api,7,BASE,HEAD,self.records)
-        self.assertTrue(ok);self.assertEqual(file_digest(self.records),d)
+        self.assertTrue(ok)
+        self.assertEqual(file_digest(self.records),d)
     def test_deleted_approval_during_check_fails_closed(self):
         c={"id":1,"updated_at":"t","body":self.body,"user":{"id":OWNER_ID},"author_association":"OWNER"}
-        api=Mock();api.pages.side_effect=[[c],[]]
-        with self.assertRaises(GateError):patron_approval(api,7,BASE,HEAD,self.records)
+        api=Mock()
+        api.pages.side_effect=[[c],[]]
+        with self.assertRaises(GateError):
+            patron_approval(api,7,BASE,HEAD,self.records)
     def test_non_owner_comment_never_authorizes(self):
         c={"id":1,"updated_at":"t","body":self.body,"user":{"id":999},"author_association":"OWNER"}
-        api=Mock();api.pages.side_effect=[[c],[c]]
+        api=Mock()
+        api.pages.side_effect=[[c],[c]]
         self.assertFalse(patron_approval(api,7,BASE,HEAD,self.records)[0])
 
 class CheckRunTests(unittest.TestCase):
@@ -186,22 +219,44 @@ class CheckRunTests(unittest.TestCase):
           "external_id":f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
           "app":{"id":100},"created_at":"2026-12-17T00:00:00Z"}]}
         api.patch.return_value={"id":42,"app":{"id":100}}
-        check=CheckRun(api,100,HEAD);check.start("https://github.com/example/pr/7")
+        check=CheckRun(api,100,HEAD)
+        check.start("https://github.com/example/pr/7")
         self.assertEqual(42,check.id)
         check.finish("success","Passed","Evidence","https://github.com/example/pr/7")
         self.assertEqual("success",api.patch.call_args.args[1]["conclusion"])
     def test_new_check_run_created_by_expected_app(self):
-        api=Mock();api.get.return_value={"check_runs":[]}
+        api=Mock()
+        api.get.return_value={"check_runs":[]}
         api.post.return_value={"id":43,"app":{"id":100}}
-        check=CheckRun(api,100,HEAD);check.start("https://github.com/example/pr/7")
+        check=CheckRun(api,100,HEAD)
+        check.start("https://github.com/example/pr/7")
         self.assertEqual(43,check.id)
     def test_wrong_check_app_is_rejected(self):
-        api=Mock();api.get.return_value={"check_runs":[]}
+        api=Mock()
+        api.get.return_value={"check_runs":[]}
         api.post.return_value={"id":43,"app":{"id":999}}
         check=CheckRun(api,100,HEAD)
-        with self.assertRaises(GateError):check.start("https://github.com/example/pr/7")
+        with self.assertRaises(GateError):
+            check.start("https://github.com/example/pr/7")
 
 class EvaluationTests(unittest.TestCase):
+    def test_check_start_error_is_reported_without_masking(self):
+        api = Mock()
+        check = Mock()
+        check.start.side_effect = RuntimeError("GitHub Check API unavailable")
+        with self.assertRaisesRegex(GateError, "GitHub Check API unavailable"):
+            evaluate(api, check, 7, HEAD, False, 1)
+        check.finish.assert_not_called()
+
+    def test_partial_check_start_failure_is_completed_as_failure(self):
+        api = Mock()
+        check = Mock()
+        check.id = 43
+        check.start.side_effect = RuntimeError("Check Run identity mismatch")
+        with self.assertRaisesRegex(GateError, "Check Run identity mismatch"):
+            evaluate(api, check, 7, HEAD, False, 1)
+        self.assertEqual("failure", check.finish.call_args.args[0])
+
     def test_stale_head_fails_and_check_fails(self):
         api=Mock()
         api.get.side_effect=[
@@ -209,11 +264,15 @@ class EvaluationTests(unittest.TestCase):
           {**pr(),"head":{"sha":"3"*40,"ref":"feature/test","repo":{"full_name":"fork/repo","owner":{"login":"fork"}}}},
         ]
         check=Mock()
-        with self.assertRaises(GateError):evaluate(api,check,7,HEAD,False,1)
+        with self.assertRaises(GateError):
+            evaluate(api,check,7,HEAD,False,1)
         self.assertEqual("failure",check.finish.call_args.args[0])
     def test_ambiguous_head_fails_closed(self):
-        api=Mock();check=Mock()
-        with self.assertRaises(GateError):evaluate(api,check,7,HEAD,True,2)
+        api=Mock()
+        check=Mock()
+        with self.assertRaises(GateError):
+            evaluate(api,check,7,HEAD,True,2)
         self.assertEqual("failure",check.finish.call_args.args[0])
 
-if __name__=="__main__":unittest.main()
+if __name__=="__main__":
+    unittest.main()
