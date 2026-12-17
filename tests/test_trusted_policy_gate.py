@@ -7,9 +7,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tools"))
 from trusted_policy_gate import (
     OWNER_ID, REPO, WORKFLOW_ID, EXTRA, REQUIRED, GateError, GitHub,
-    CheckRun, base_patterns, changed_files, comment_signature, digest,
-    evaluate, file_digest, grouped, main_pr, open_prs, parse_approval,
-    patron_approval, protected, resolve, snap, valid_path, visible_lines,
+    CheckRun, base_patterns, changed_files, evaluate, file_digest, grouped,
+    main_pr, parse_approval, patron_approval, protected, resolve, valid_path,
 )
 
 BASE="1"*40
