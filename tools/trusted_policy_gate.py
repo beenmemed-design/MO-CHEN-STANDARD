@@ -54,7 +54,7 @@ class GitHub:
                 raise GateError("Malformed GitHub paginated response")
             out.extend(page); nxt=None
             for part in (h.get("Link") or "").split(","):
-                m=re.search(r"<([^>]+)>;\s*rel=""next""",part)
+                m=re.search(r"<([^>]+)>;\s*rel=.{0,2}next",part)
                 if m: nxt=m.group(1); break
             if not nxt: return out
             if not nxt.startswith(self.root+"/"): raise GateError("Untrusted pagination Link")
