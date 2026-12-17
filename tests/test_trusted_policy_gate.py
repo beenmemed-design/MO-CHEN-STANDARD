@@ -1,4 +1,5 @@
 """Security regression tests for the F-06 trusted policy gate."""
+# ruff: noqa: E701, E702  # compact test fixtures/assertions
 from __future__ import annotations
 import base64, json, sys, unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ sys.path.insert(0,str(ROOT/"tools"))
 from trusted_policy_gate import (
     OWNER_ID, REPO, WORKFLOW_ID, EXTRA, REQUIRED, GateError, GitHub,
     CheckRun, base_patterns, changed_files, evaluate, file_digest, grouped,
-    main_pr, parse_approval, patron_approval, protected, resolve, valid_path,
+    parse_approval, patron_approval, protected, resolve, valid_path,
 )
 
 BASE="1"*40
