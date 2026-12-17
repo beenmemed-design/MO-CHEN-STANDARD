@@ -65,23 +65,47 @@ class GitHub:
         return self.request("POST",self.root+path,data)[0]
     def patch(self,path,data):
         return self.request("PATCH",self.root+path,data)[0]
-    def pages(self,path):
+    def pages(self,path, *, collection_key=None):
         url, seen, out = self.root+path, set(), []
+        expected_total = None
         for _ in range(MAX_PAGES):
             if url in seen:
                 raise GateError("GitHub pagination cycle")
             seen.add(url)
             page,h=self.request("GET",url)
-            if not isinstance(page,list) or any(not isinstance(x,dict) for x in page):
+            if collection_key is None:
+                if not isinstance(page,list):
+                    raise GateError("Malformed GitHub paginated response")
+                items = page
+            else:
+                if not isinstance(page,dict):
+                    raise GateError("Malformed GitHub collection response")
+                items = page.get(collection_key)
+                total = page.get("total_count")
+                if not isinstance(total,int) or isinstance(total,bool) or total < 0:
+                    raise GateError("GitHub collection total_count missing or malformed")
+                if expected_total is None:
+                    expected_total = total
+                elif total != expected_total:
+                    raise GateError("GitHub collection total_count changed during pagination")
+                if not isinstance(items,list):
+                    raise GateError("GitHub collection items missing or malformed")
+            if any(not isinstance(x,dict) for x in items):
                 raise GateError("Malformed GitHub paginated response")
-            out.extend(page)
+            out.extend(items)
+            if expected_total is not None and len(out) > expected_total:
+                raise GateError("GitHub collection returned more items than total_count")
             nxt=None
             for part in (h.get("Link") or "").split(","):
-                m=re.search(r"<([^>]+)>;\s*rel=.{0,2}next",part)
+                m=re.search(r"<([^>]+)>;\\s*rel=.{0,2}next",part)
                 if m:
                     nxt=m.group(1)
                     break
             if not nxt:
+                if expected_total is not None and len(out) != expected_total:
+                    raise GateError(
+                        f"GitHub collection pagination mismatch: expected {expected_total}, got {len(out)}"
+                    )
                 return out
             if not nxt.startswith(self.root+"/"):
                 raise GateError("Untrusted pagination Link")
@@ -357,15 +381,23 @@ class CheckRun:
         self.api,self.app_id,self.sha,self.id=api,app_id,sha,None
         self.external=f"mo-chen-trusted-policy-gate:{REPO}:{sha}"
     def start(self,url):
-        result=self.api.get(f"/repos/{REPO}/commits/{self.sha}/check-runs?filter=latest&per_page=100")
-        matches=[x for x in result.get("check_runs",[]) if x.get("name")==CHECK and x.get("external_id")==self.external and (x.get("app") or {}).get("id")==self.app_id]
+        check_runs = self.api.pages(
+            f"/repos/{REPO}/commits/{self.sha}/check-runs?filter=latest&per_page={PAGE}",
+            collection_key="check_runs",
+        )
+        matches = [
+            x for x in check_runs
+            if x.get("name") == CHECK
+            and x.get("external_id") == self.external
+            and (x.get("app") or {}).get("id") == self.app_id
+        ]
         payload={"name":CHECK,"head_sha":self.sha,"external_id":self.external,"status":"in_progress","started_at":now(),"details_url":url,
          "output":{"title":"Trusted policy evaluation in progress","summary":"Checking live PR, Base SHA, changed files and PATRON approval."}}
         if matches:
             self.id = max(
                 matches,
                 key=lambda x: (
-                    str(x.get("started_at", "")),
+                    str(x.get("started_at") or ""),
                     int(x.get("id", 0)),
                 ),
             ).get("id")
