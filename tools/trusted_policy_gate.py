@@ -97,7 +97,7 @@ class GitHub:
                 raise GateError("GitHub collection returned more items than total_count")
             nxt=None
             for part in (h.get("Link") or "").split(","):
-                m=re.search(r"<([^>]+)>;\\s*rel=.{0,2}next",part)
+                m=re.search(r"<([^>]+)>;\s*rel=.{0,2}next",part)
                 if m:
                     nxt=m.group(1)
                     break
