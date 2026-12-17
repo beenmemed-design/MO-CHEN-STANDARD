@@ -362,8 +362,19 @@ class CheckRun:
         payload={"name":CHECK,"head_sha":self.sha,"external_id":self.external,"status":"in_progress","started_at":now(),"details_url":url,
          "output":{"title":"Trusted policy evaluation in progress","summary":"Checking live PR, Base SHA, changed files and PATRON approval."}}
         if matches:
-            self.id=max(matches,key=lambda x:str(x.get("created_at",""))).get("id")
-            result=self.api.patch(f"/repos/{REPO}/check-runs/{self.id}",payload)
+            self.id = max(
+                matches,
+                key=lambda x: (
+                    str(x.get("started_at", "")),
+                    int(x.get("id", 0)),
+                ),
+            ).get("id")
+            update_payload = {
+                key: value for key, value in payload.items() if key != "head_sha"
+            }
+            result = self.api.patch(
+                f"/repos/{REPO}/check-runs/{self.id}", update_payload
+            )
         else:
             result=self.api.post(f"/repos/{REPO}/check-runs",payload)
             self.id=result.get("id")
