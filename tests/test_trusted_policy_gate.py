@@ -213,30 +213,46 @@ class ApprovalTests(unittest.TestCase):
         self.assertFalse(patron_approval(api,7,BASE,HEAD,self.records)[0])
 
 class CheckRunTests(unittest.TestCase):
-    def test_existing_check_run_reused_and_updated(self):
+    def test_existing_check_run_reused_and_updated_with_null_timestamp(self):
         api = Mock()
-        api.get.return_value = {
-            "check_runs": [
-                {
-                    "id": 41,
-                    "name": "trusted-policy-gate",
-                    "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
-                    "app": {"id": 100},
-                    "started_at": "2026-12-16T23:00:00Z",
-                },
-                {
-                    "id": 42,
-                    "name": "trusted-policy-gate",
-                    "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
-                    "app": {"id": 100},
-                    "started_at": "2026-12-17T00:00:00Z",
-                },
-            ]
-        }
-        api.patch.return_value = {"id": 42, "app": {"id": 100}}
+        api.pages.return_value = [
+            {
+                "id": 99,
+                "name": "trusted-policy-gate",
+                "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                "app": {"id": 100},
+                "started_at": None,
+            },
+            {
+                "id": 41,
+                "name": "trusted-policy-gate",
+                "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                "app": {"id": 100},
+                "started_at": "2026-12-16T23:00:00Z",
+            },
+            {
+                "id": 42,
+                "name": "trusted-policy-gate",
+                "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                "app": {"id": 100},
+                "started_at": "2026-12-17T00:00:00Z",
+            },
+            {
+                "id": 43,
+                "name": "trusted-policy-gate",
+                "external_id": f"mo-chen-trusted-policy-gate:{REPO}:{HEAD}",
+                "app": {"id": 100},
+                "started_at": "2026-12-17T00:00:00Z",
+            },
+        ]
+        api.patch.return_value = {"id": 43, "app": {"id": 100}}
         check = CheckRun(api, 100, HEAD)
         check.start("https://github.com/example/pr/7")
-        self.assertEqual(42, check.id)
+        self.assertEqual(43, check.id)
+        api.pages.assert_called_once_with(
+            f"/repos/{REPO}/commits/{HEAD}/check-runs?filter=latest&per_page=100",
+            collection_key="check_runs",
+        )
         start_payload = api.patch.call_args_list[0].args[1]
         self.assertNotIn("head_sha", start_payload)
         self.assertEqual("in_progress", start_payload["status"])
@@ -245,25 +261,78 @@ class CheckRunTests(unittest.TestCase):
 
     def test_new_check_run_creation_keeps_head_sha(self):
         api = Mock()
-        api.get.return_value = {"check_runs": []}
+        api.pages.return_value = []
+        api.post.return_value = {"id": 44, "app": {"id": 100}}
+        check = CheckRun(api, 100, HEAD)
+        check.start("https://github.com/example/pr/7")
+        self.assertEqual(44, check.id)
+        self.assertEqual(HEAD, api.post.call_args.args[1]["head_sha"])
+        self.assertEqual("in_progress", api.post.call_args.args[1]["status"])
+
+    def test_new_check_run_created_by_expected_app(self):
+        api = Mock()
+        api.pages.return_value = []
         api.post.return_value = {"id": 43, "app": {"id": 100}}
         check = CheckRun(api, 100, HEAD)
         check.start("https://github.com/example/pr/7")
-        self.assertEqual(HEAD, api.post.call_args.args[1]["head_sha"])
-    def test_new_check_run_created_by_expected_app(self):
-        api=Mock()
-        api.get.return_value={"check_runs":[]}
-        api.post.return_value={"id":43,"app":{"id":100}}
-        check=CheckRun(api,100,HEAD)
-        check.start("https://github.com/example/pr/7")
-        self.assertEqual(43,check.id)
+        self.assertEqual(43, check.id)
+
     def test_wrong_check_app_is_rejected(self):
-        api=Mock()
-        api.get.return_value={"check_runs":[]}
-        api.post.return_value={"id":43,"app":{"id":999}}
-        check=CheckRun(api,100,HEAD)
+        api = Mock()
+        api.pages.return_value = []
+        api.post.return_value = {"id": 43, "app": {"id": 999}}
+        check = CheckRun(api, 100, HEAD)
         with self.assertRaises(GateError):
             check.start("https://github.com/example/pr/7")
+
+
+class CheckRunPaginationTests(unittest.TestCase):
+    def test_check_run_collection_follows_all_pages_and_checks_total(self):
+        api = GitHub("token")
+        first_page = [
+            {"id": index, "name": "other-check", "app": {"id": 1}}
+            for index in range(1, 101)
+        ]
+        second_page = [{"id": 101, "name": "trusted-policy-gate", "app": {"id": 100}}]
+        api.request = Mock(side_effect=[
+            (
+                {"total_count": 101, "check_runs": first_page},
+                {"Link": f'<https://api.github.com/repos/{REPO}/commits/{HEAD}/check-runs?filter=latest&per_page=100&page=2>; rel="next"'},
+            ),
+            ({"total_count": 101, "check_runs": second_page}, {}),
+        ])
+        result = api.pages(
+            f"/repos/{REPO}/commits/{HEAD}/check-runs?filter=latest&per_page=100",
+            collection_key="check_runs",
+        )
+        self.assertEqual(101, len(result))
+        self.assertEqual(101, result[-1]["id"])
+        self.assertEqual(2, api.request.call_count)
+
+    def test_check_run_collection_fails_closed_when_a_page_is_missing(self):
+        api = GitHub("token")
+        api.request = Mock(return_value=({"total_count": 2, "check_runs": [{"id": 1}]}, {}))
+        with self.assertRaisesRegex(GateError, "pagination mismatch"):
+            api.pages(
+                f"/repos/{REPO}/commits/{HEAD}/check-runs?filter=latest&per_page=100",
+                collection_key="check_runs",
+            )
+
+    def test_check_run_collection_rejects_changed_total_count(self):
+        api = GitHub("token")
+        api.request = Mock(side_effect=[
+            (
+                {"total_count": 2, "check_runs": [{"id": 1}]},
+                {"Link": f'<https://api.github.com/repos/{REPO}/commits/{HEAD}/check-runs?per_page=1&page=2>; rel="next"'},
+            ),
+            ({"total_count": 1, "check_runs": [{"id": 2}]}, {}),
+        ])
+        with self.assertRaisesRegex(GateError, "total_count changed"):
+            api.pages(
+                f"/repos/{REPO}/commits/{HEAD}/check-runs?per_page=1",
+                collection_key="check_runs",
+            )
+
 
 class EvaluationTests(unittest.TestCase):
     def test_check_start_error_is_reported_without_masking(self):
