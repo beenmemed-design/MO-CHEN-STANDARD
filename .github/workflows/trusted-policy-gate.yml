@@ -1,0 +1,88 @@
+name: MO CHEN Trusted Policy Gate
+
+on:
+  workflow_run:
+    workflows: ["MO CHEN Standard Quality Gate"]
+    types: [completed]
+  issue_comment:
+    types: [created, edited, deleted]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  resolve:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request &&
+       github.event.issue.state == 'open' &&
+       github.event.comment.user.id == github.event.repository.owner.id)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+      has_prs: ${{ steps.resolve.outputs.has_prs }}
+    steps:
+      - name: Checkout trusted default-branch workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Resolve open PRs from trusted GitHub event data
+        id: resolve
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python tools/trusted_policy_gate.py resolve
+
+  evaluate:
+    needs: resolve
+    if: needs.resolve.result == 'success' && needs.resolve.outputs.has_prs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    concurrency:
+      group: trusted-policy-gate-${{ matrix.pr_number }}
+      cancel-in-progress: false
+      queue: max
+    environment: trusted-gate
+    steps:
+      - name: Checkout trusted default-branch workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Create repository-scoped, checks-write-only App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.TRUSTED_GATE_APP_ID }}
+          private-key: ${{ secrets.TRUSTED_GATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: MO-CHEN-STANDARD
+          permission-checks: write
+
+      - name: Evaluate trusted Base-SHA policy and PATRON approval
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+          GH_CHECK_TOKEN: ${{ steps.app-token.outputs.token }}
+          TRUSTED_GATE_APP_ID: ${{ vars.TRUSTED_GATE_APP_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ matrix.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ matrix.head_sha }}
+          AMBIGUOUS_HEAD_SHA: ${{ matrix.ambiguous }}
+          MATCHING_PR_COUNT: ${{ matrix.matching_pr_count }}
+        run: >-
+          python tools/trusted_policy_gate.py evaluate
+          --pr-number "$PR_NUMBER"
+          --expected-head-sha "$EXPECTED_HEAD_SHA"
