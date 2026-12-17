@@ -20,6 +20,11 @@ class VerifyStandardTests(unittest.TestCase):
         self.assertIn("adapters/github/patron_approval.py", REQUIRED)
         self.assertIn("tests/test_github_adapter.py", REQUIRED)
 
+    def test_trusted_policy_gate_files_are_required(self):
+        self.assertIn(".github/workflows/trusted-policy-gate.yml", REQUIRED)
+        self.assertIn("tools/trusted_policy_gate.py", REQUIRED)
+        self.assertIn("tests/test_trusted_policy_gate.py", REQUIRED)
+
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
