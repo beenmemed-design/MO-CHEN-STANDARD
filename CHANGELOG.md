@@ -1,5 +1,13 @@
 # Değişiklik Kaydı
 
+## 0.1.0-mvp-draft — 2026-12-14 (PR #3 merge sonrası kayıt düzeltmesi)
+
+- PATRON, PR #3'ü 2026-12-14 tarihinde Squash & Merge ile `main` dalına aldı.
+- Merge commit: `5b3676c5883f626cc30ef2b6061d043bf5fe3320`.
+- Post-merge CI Run [49371279228](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49371279228) SUCCESS: Python 3.11, Python 3.14.10 ve quality-gate başarılı.
+- Önceki 2026-12-13 kayıtları PR #3 merge edilmeden önceki tarihsel snapshot'lardır; o bölümlerdeki "açık/taslak" ifadeleri o tarihteki durumu anlatır, güncel durumu değil.
+
+
 ## 0.1.0-mvp-draft — 2026-12-13 (PR #3 dokümantasyon snapshot CI sonucu)
 
 - Dokümantasyon senkronizasyonu commit'i `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65` için CI Run [49113578134](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49113578134) **SUCCESS** oldu.
