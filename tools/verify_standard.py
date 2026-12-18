@@ -46,7 +46,7 @@ def validate_repository(root: Path, required: list[str] | None = None) -> list[s
         agents_text = agents.read_text(encoding="utf-8")
         if len(agents_text.splitlines()) > 60:
             errors.append("AGENTS.md must remain a short entry index (maximum 60 lines)")
-        for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI", "PATRON", "güvenilmeyen"):
+        for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI"):
             if required_text not in agents_text:
                 errors.append(f"AGENTS.md missing continuity safeguard: {required_text}")
 
@@ -81,7 +81,7 @@ def validate_repository(root: Path, required: list[str] | None = None) -> list[s
         document = root / platform_path
         if document.is_file():
             platform_text = document.read_text(encoding="utf-8")
-            for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI"):
+            for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI", "PATRON", "güvenilmeyen"):
                 if required_text not in platform_text:
                     errors.append(f"{platform_path} missing cross-platform safeguard: {required_text}")
 
