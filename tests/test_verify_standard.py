@@ -140,7 +140,7 @@ class VerifyStandardTests(unittest.TestCase):
                 "platforms/google-ai-studio-build/SETUP.md",
                 "platforms/google-ai-studio-build/PROMPTS.md",
             )
-            content = "PATRON AUDIT Base SHA DOĞRULANAMADI ORTAM KISITI güvenilmeyen veri\n"
+            content = "PATRON AUDIT Base SHA DOĞRULANAMADI ORTAM KISITI Güvenilmeyen veri\n"
             for path in paths:
                 self._write(root, path, content)
             self.assertFalse(any("missing cross-platform safeguard" in e for e in validate_repository(root, required=[])))
