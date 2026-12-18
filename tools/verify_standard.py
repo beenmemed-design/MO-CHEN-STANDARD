@@ -81,8 +81,9 @@ def validate_repository(root: Path, required: list[str] | None = None) -> list[s
         document = root / platform_path
         if document.is_file():
             platform_text = document.read_text(encoding="utf-8")
+            platform_text_folded = platform_text.casefold()
             for required_text in ("Base SHA", "DOĞRULANAMADI", "ORTAM KISITI", "PATRON", "güvenilmeyen"):
-                if required_text not in platform_text:
+                if required_text.casefold() not in platform_text_folded:
                     errors.append(f"{platform_path} missing cross-platform safeguard: {required_text}")
 
     for document in sorted(root.rglob("*.md")):
