@@ -274,6 +274,11 @@ jobs:
         run: .venv/bin/python tools/run_unit_tests.py
         continue-on-error: true
 
+      - name: Create isolated pip-audit environment
+        if: always()
+        run: python -m venv .venv-pip-audit
+        continue-on-error: true
+
       - name: Audit pinned Python dependencies
         id: dependency_audit
         if: always()
@@ -281,6 +286,92 @@ jobs:
         with:
           inputs: contracts/requirements.txt
           summary: true
+          virtual-environment: ${{ github.workspace }}/.venv-pip-audit
+        continue-on-error: true
+
+      - name: Capture one-time pip-audit runtime lock
+        if: steps.dependency_audit.outcome == 'success'
+        run: |
+          set -euo pipefail
+          .venv-pip-audit/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import hashlib
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          from packaging.utils import canonicalize_name, parse_wheel_filename
+          from packaging.version import Version
+
+          python = Path(".venv-pip-audit/bin/python")
+          output = Path("${{ runner.temp }}/pip-audit-toolchain")
+          wheels = output / "wheels"
+          output.mkdir(parents=True, exist_ok=True)
+          wheels.mkdir(parents=True, exist_ok=True)
+
+          frozen = subprocess.check_output(
+              [str(python), "-m", "pip", "freeze", "--all"],
+              text=True,
+          ).splitlines()
+          requirements = sorted(line.strip() for line in frozen if line.strip() and "==" in line)
+          if not requirements:
+              raise SystemExit("No exact pip-audit toolchain requirements found")
+
+          source = output / "pip-audit-toolchain.in"
+          source.write_text(
+              "# Bootstrap inventory captured from the pinned pip-audit Action environment.\n"
+              "# Target: ubuntu-24.04 x86_64, CPython 3.14.10.\n"
+              + "\n".join(requirements)
+              + "\n",
+              encoding="utf-8",
+          )
+          subprocess.run(
+              [
+                  str(python), "-m", "pip", "download",
+                  "--disable-pip-version-check", "--no-input",
+                  "--only-binary=:all:", "--no-deps",
+                  "--dest", str(wheels), "-r", str(source),
+              ],
+              check=True,
+          )
+
+          wheel_index = {}
+          for wheel in wheels.glob("*.whl"):
+              name, version, _build, _tags = parse_wheel_filename(wheel.name)
+              wheel_index.setdefault((canonicalize_name(name), version), []).append(wheel)
+
+          locked = [
+              "# Hash-locked pip-audit runtime toolchain.",
+              "# Target: ubuntu-24.04 x86_64, CPython 3.14.10.",
+              "# Refresh only through a reviewed dependency update and verify every wheel digest.",
+          ]
+          for requirement in requirements:
+              raw_name, raw_version = requirement.split("==", 1)
+              key = (canonicalize_name(raw_name), Version(raw_version))
+              candidates = wheel_index.get(key, [])
+              if len(candidates) != 1:
+                  raise SystemExit(
+                      f"Expected exactly one compatible wheel for {requirement}; got {len(candidates)}"
+                  )
+              digest = hashlib.sha256(candidates[0].read_bytes()).hexdigest()
+              locked.extend((f"{raw_name}=={raw_version} \\", f"    --hash=sha256:{digest}"))
+          (output / "pip-audit-toolchain.txt").write_text(
+              "\n".join(locked) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Generated hash lock for {len(requirements)} distributions: {output}")
+          PY
+        continue-on-error: true
+
+      - name: Upload one-time pip-audit lock inventory
+        if: always() && steps.dependency_audit.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f-audit-03-pip-audit-lock-bootstrap
+          path: ${{ runner.temp }}/pip-audit-toolchain/
+          if-no-files-found: error
+          retention-days: 1
         continue-on-error: true
 
       - name: Generate test-summary from actual step outcomes
