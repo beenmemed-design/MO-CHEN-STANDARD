@@ -12,6 +12,7 @@ REQUIRED = [
     "core/ANAYASA.md", "core/PLANCI.md", "core/DEV.md", "core/AUDITOR.md",
     "core/RELEASE-OPERATIONS.md", "contracts/test-summary.schema.json",
     "contracts/audit-report.schema.json", "contracts/requirements.in", "contracts/requirements.txt",
+    "contracts/pip-audit-toolchain.in", "contracts/pip-audit-toolchain.txt",
     "tools/validate_contracts.py", "tools/verify_standard.py", "tools/run_unit_tests.py",
     "tools/create_test_summary.py", "tools/enforce_ci_gate.py", "tools/ci_policy.py",
     "tests/__init__.py", "tests/test_contracts.py", "tests/test_ci_policy.py", "tests/test_ci_gate.py",
