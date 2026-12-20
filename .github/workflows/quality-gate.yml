@@ -274,13 +274,90 @@ jobs:
         run: .venv/bin/python tools/run_unit_tests.py
         continue-on-error: true
 
-      - name: Audit pinned Python dependencies
+      - name: Audit pinned Python dependencies and toolchain
         id: dependency_audit
         if: always()
-        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
-        with:
-          inputs: contracts/requirements.txt
-          summary: true
+        run: |
+          set -euo pipefail
+
+          AUDIT_VENV="$RUNNER_TEMP/pip-audit-venv"
+          python -m venv "$AUDIT_VENV"
+          AUDIT_PYTHON="$AUDIT_VENV/bin/python"
+          AUDIT_BIN="$AUDIT_VENV/bin/pip-audit"
+
+          # Install pip itself, pip-audit, and every transitive runtime dependency
+          # from the committed, platform-specific wheel/hash lock.
+          "$AUDIT_PYTHON" -m pip install \
+            --disable-pip-version-check \
+            --no-input \
+            --force-reinstall \
+            --require-hashes \
+            --only-binary=:all: \
+            -r contracts/pip-audit-toolchain.txt
+
+          "$AUDIT_BIN" --version
+
+          # Prove that a mismatched digest is rejected by the same pip hash-checking
+          # mode used for the real toolchain installation.
+          BAD_LOCK="$RUNNER_TEMP/pip-audit-bad-hash.txt"
+          BAD_HASH="$(printf '%064d' 0)"
+          printf 'pip-audit==2.10.1 \\\n    --hash=sha256:%s\n' "$BAD_HASH" > "$BAD_LOCK"
+          BAD_HASH_LOG="$RUNNER_TEMP/pip-audit-bad-hash.log"
+          if "$AUDIT_PYTHON" -m pip download \
+            --disable-pip-version-check \
+            --no-input \
+            --require-hashes \
+            --only-binary=:all: \
+            --no-deps \
+            --dest "$RUNNER_TEMP/pip-audit-bad-hash-wheelhouse" \
+            -r "$BAD_LOCK" > "$BAD_HASH_LOG" 2>&1; then
+            echo "::error::pip accepted a deliberately incorrect pip-audit wheel hash."
+            exit 1
+          fi
+          if ! grep -qi "do not match the hashes from the requirements file" "$BAD_HASH_LOG"; then
+            cat "$BAD_HASH_LOG"
+            echo "::error::The negative hash test failed for a reason other than a hash mismatch."
+            exit 1
+          fi
+          echo "Negative hash test: mismatched wheel digest rejected as expected."
+
+          PROJECT_REPORT="$RUNNER_TEMP/project-dependency-audit.md"
+          TOOLCHAIN_REPORT="$RUNNER_TEMP/pip-audit-toolchain-audit.md"
+          PROJECT_LOG="$RUNNER_TEMP/project-dependency-audit.log"
+          TOOLCHAIN_LOG="$RUNNER_TEMP/pip-audit-toolchain-audit.log"
+
+          set +e
+          "$AUDIT_BIN" --require-hashes --strict --progress-spinner off \
+            --format markdown -r contracts/requirements.txt \
+            > "$PROJECT_REPORT" 2> "$PROJECT_LOG"
+          PROJECT_STATUS=$?
+
+          "$AUDIT_BIN" --require-hashes --strict --progress-spinner off \
+            --format markdown -r contracts/pip-audit-toolchain.txt \
+            > "$TOOLCHAIN_REPORT" 2> "$TOOLCHAIN_LOG"
+          TOOLCHAIN_STATUS=$?
+          set -e
+
+          {
+            echo "### Project / validation dependencies"
+            echo
+            cat "$PROJECT_REPORT"
+            echo
+            echo "### pip-audit runtime toolchain"
+            echo
+            cat "$TOOLCHAIN_REPORT"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [[ -s "$PROJECT_LOG" ]]; then
+            cat "$PROJECT_LOG"
+          fi
+          if [[ -s "$TOOLCHAIN_LOG" ]]; then
+            cat "$TOOLCHAIN_LOG"
+          fi
+          if [[ "$PROJECT_STATUS" -ne 0 || "$TOOLCHAIN_STATUS" -ne 0 ]]; then
+            echo "::error::Dependency audit failed (project=$PROJECT_STATUS, toolchain=$TOOLCHAIN_STATUS)."
+            exit 1
+          fi
         continue-on-error: true
 
       - name: Generate test-summary from actual step outcomes
