@@ -37,10 +37,10 @@ class VerifyStandardTests(unittest.TestCase):
             if not line.strip() or line.lstrip().startswith("#"):
                 index += 1
                 continue
-            requirement = re.fullmatch(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+!-]+) \\\\", line)
+            requirement = re.fullmatch(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+!-]+) \\", line)
             self.assertIsNotNone(requirement, f"not an exact pinned requirement: {line!r}")
             self.assertLess(index + 1, len(lock_lines), "requirement missing its hash line")
-            hash_match = re.fullmatch(r"\\s+--hash=sha256:([0-9a-f]{64})", lock_lines[index + 1])
+            hash_match = re.fullmatch(r"\s+--hash=sha256:([0-9a-f]{64})", lock_lines[index + 1])
             self.assertIsNotNone(hash_match, f"missing/invalid SHA-256 hash after {line!r}")
             name, version = requirement.groups()
             canonical_name = name.casefold().replace("_", "-")
