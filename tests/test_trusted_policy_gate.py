@@ -385,3 +385,31 @@ class StatusProtectionTests(unittest.TestCase):
     def test_status_rename_out_of_root_remains_protected(self):
         result = protected([{"filename": "docs/STATUS.md", "previous_filename": "STATUS.md", "status": "renamed"}], ("STATUS.md",))
         self.assertEqual(1, len(result))
+
+
+class MainEvidenceWorkflowContractTests(unittest.TestCase):
+    def test_verify_main_evidence_is_an_isolated_workflow_run_job(self):
+        workflow = (ROOT / ".github/workflows/trusted-policy-gate.yml").read_text(encoding="utf-8")
+        quality = (ROOT / ".github/workflows/quality-gate.yml").read_text(encoding="utf-8")
+        start = workflow.index("  verify-main-evidence:")
+        end = workflow.index("\n  resolve:", start)
+        job = workflow[start:end]
+        self.assertIn("github.event_name == 'workflow_run'", job)
+        self.assertIn("github.event.workflow_run.workflow_id == 445864732", job)
+        self.assertIn("github.event.workflow_run.event == 'push'", job)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", job)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", job)
+        self.assertIn("github.event.workflow_run.repository.id == github.event.repository.id", job)
+        self.assertIn("actions: read", job)
+        self.assertIn("contents: read", job)
+        self.assertIn("ref: main", job)
+        self.assertIn("fetch-depth: 0", job)
+        self.assertNotIn("pull_request", job)
+        self.assertNotIn("actions: read", quality)
+        self.assertNotIn("ACTIONS_READ_TOKEN", quality)
+
+    def test_quality_gate_upload_is_exact_single_summary_and_retains_14_days(self):
+        quality = (ROOT / ".github/workflows/quality-gate.yml").read_text(encoding="utf-8")
+        self.assertIn("path: artifacts/test-summary.json", quality)
+        self.assertIn("retention-days: 14", quality)
+        self.assertNotIn("path: artifacts/*.json", quality)
