@@ -227,8 +227,6 @@ def validate_status_evidence(
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     expiry = timestamps.get("verified_artifact_expires_at")
     verified_at = timestamps.get("verified_at")
-    if expiry is not None and current >= expiry:
-        errors.append("verified artifact has expired; STATUS cannot be FRESH")
     if expiry is not None and verified_at is not None and verified_at >= expiry:
         errors.append("verified_at must precede artifact expiry")
     if verified_at is not None and verified_at > current:

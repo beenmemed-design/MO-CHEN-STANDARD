@@ -233,7 +233,7 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             partial = "**verified_through_main_sha:** \x60" + base + "\x60\n"
             self.assertTrue(validate_status_evidence(partial, repo))
 
-    def test_expired_artifact_never_passes_local_status_validation(self):
+    def test_expiry_is_classified_by_live_actions_evidence_not_local_parser(self):
         from datetime import datetime, timezone
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
@@ -243,8 +243,8 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
                 "2099-12-31T23:59:59Z", "2020-01-01T00:00:00Z"
             )
             self.assertTrue(validate_status_evidence(
-                record, repo, now=datetime(2026, 12, 24, tzinfo=timezone.utc)
-            ))
+                record, repo, now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc)
+            ), [])
 
     def test_status_metadata_commit_cannot_change_other_files(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -341,3 +341,17 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             git(repo, "commit", "--quiet", "-m", "change protected tool")
             head = git(repo, "rev-parse", "HEAD")
             self.assertTrue(validate_status_history(repo, base, head))
+
+
+    def test_verified_at_in_future_is_rejected(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            record = status_record(base, commit_parents(base, repo)).replace(
+                "2026-12-24T12:00:00Z", "2099-01-01T00:00:00Z"
+            )
+            self.assertTrue(validate_status_evidence(
+                record, repo, now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc)
+            ))
