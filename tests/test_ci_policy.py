@@ -300,7 +300,7 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             self.assertTrue(validate_status_evidence(record, repo))
 
 
-    def test_non_protected_document_commit_after_status_does_not_stale_record(self):
+    def test_document_commit_after_status_record_makes_record_stale(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             init_repo(repo)
@@ -312,7 +312,20 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             git(repo, "add", "README.md")
             git(repo, "commit", "--quiet", "-m", "update public readme")
             head = git(repo, "rev-parse", "HEAD")
-            self.assertEqual([], validate_status_history(repo, base, head))
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_verified_main_sha_must_be_on_first_parent_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            other = commit_file(repo, "other.txt", "other\n", "unrelated")
+            record = status_record(other, commit_parents(other, repo))
+            (repo / "STATUS.md").write_text(record, encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record unrelated sha")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
 
     def test_protected_tool_change_after_status_makes_record_stale(self):
         with tempfile.TemporaryDirectory() as directory:
