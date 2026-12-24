@@ -165,7 +165,7 @@ STATUS_FIELDS = (
     "tested_sha",
     "tested_commit_parents",
 )
-_STATUS_LINE = re.compile(r"^\*\*([a-z_]+):\*\* [\x60]([^\x60]*)[\x60]$", re.ASCII)
+_STATUS_LINE = re.compile(r"^\*\*([a-z0-9_]+):\*\* [\x60]([^\x60]*)[\x60]$", re.ASCII)
 _STATUS_SHA = re.compile(r"^[0-9a-f]{40}$", re.ASCII)
 _STATUS_DECIMAL = re.compile(r"^[1-9][0-9]*$", re.ASCII)
 _STATUS_HEX = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
