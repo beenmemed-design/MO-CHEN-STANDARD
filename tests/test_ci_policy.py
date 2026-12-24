@@ -221,7 +221,7 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             head = git(repo, "rev-parse", "HEAD")
             errors = validate_status_history(
                 repo, base, head,
-                now=datetime(2026, 12, 24, tzinfo=timezone.utc),
+                now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc),
             )
             self.assertEqual([], errors)
 
