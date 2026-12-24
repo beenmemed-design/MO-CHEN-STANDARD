@@ -84,6 +84,7 @@ from adapters.github.actions_evidence import (  # noqa: E402
     require_main_push_event,
     verify_main_run,
     verify_recorded_main_artifact,
+    _download_archive,
 )
 
 
@@ -246,7 +247,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
             "digest": "sha256:" + hashlib.sha256(self.archive).hexdigest(),
             "expires_at": "2099-12-31T23:59:59Z",
             "expired": False,
-            "archive_download_url": "https://api.github.com/repos/owner/repo/actions/artifacts/900/zip",
+            "archive_download_url": "https://api.github.com/repos/beenmemed-design/MO-CHEN-STANDARD/actions/artifacts/900/zip",
         }
 
     def test_verified_main_push_and_artifact_pass(self):
@@ -440,3 +441,15 @@ class ActionsEvidenceAPITests(unittest.TestCase):
                 "read-token", self._status_values(), repository_id=1488549096
             )
         self.assertEqual(RUN_VERIFIED_ARTIFACT_VERIFIED, result["status"])
+
+
+    def test_archive_download_url_must_be_exact_github_artifact_endpoint(self):
+        bad_urls = (
+            "https://example.invalid/repos/beenmemed-design/MO-CHEN-STANDARD/actions/artifacts/900/zip",
+            "https://api.github.com/repos/another/repo/actions/artifacts/900/zip",
+            "https://api.github.com@evil.invalid/repos/beenmemed-design/MO-CHEN-STANDARD/actions/artifacts/900/zip",
+            "http://api.github.com/repos/beenmemed-design/MO-CHEN-STANDARD/actions/artifacts/900/zip",
+        )
+        for url in bad_urls:
+            with self.subTest(url=url), self.assertRaises(EvidenceError):
+                _download_archive("read-token", url, 900)

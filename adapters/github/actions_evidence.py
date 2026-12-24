@@ -170,7 +170,26 @@ def _api_get(token: str, path: str) -> dict[str, Any]:
     return payload
 
 
-def _download_archive(token: str, url: str) -> bytes:
+def _download_archive(token: str, url: str, artifact_id: int) -> bytes:
+    """Download only the exact GitHub artifact endpoint for this repository."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        port = parsed.port
+    except (TypeError, ValueError) as exc:
+        raise EvidenceError("artifact archive URL is malformed") from exc
+    expected_path = f"/repos/{REPOSITORY}/actions/artifacts/{artifact_id}/zip"
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname is None
+        or parsed.hostname.casefold() != "api.github.com"
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path != expected_path
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise EvidenceError("artifact archive URL is not the exact trusted GitHub endpoint")
     return _read_response(token, url, MAX_ZIP_SIZE, api=False)
 
 
@@ -365,7 +384,7 @@ def verify_main_run(
     archive_url = artifact.get("archive_download_url")
     if not isinstance(archive_url, str) or not archive_url:
         raise EvidenceError("artifact archive_download_url is missing")
-    archive = _download_archive(token, archive_url)
+    archive = _download_archive(token, archive_url, artifact_id)
     actual_digest = hashlib.sha256(archive).hexdigest()
     if actual_digest != digest_match.group(1):
         raise EvidenceError("downloaded artifact ZIP digest does not match Actions API digest")
