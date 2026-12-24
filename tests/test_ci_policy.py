@@ -298,3 +298,32 @@ class StatusEvidenceHistoryTests(unittest.TestCase):
             fake_parent = "f" * 40
             record = status_record(base, [fake_parent])
             self.assertTrue(validate_status_evidence(record, repo))
+
+
+    def test_non_protected_document_commit_after_status_does_not_stale_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text(status_record(base, commit_parents(base, repo)), encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record evidence")
+            (repo / "README.md").write_text("editorial update\n", encoding="utf-8")
+            git(repo, "add", "README.md")
+            git(repo, "commit", "--quiet", "-m", "update public readme")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertEqual([], validate_status_history(repo, base, head))
+
+    def test_protected_tool_change_after_status_makes_record_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text(status_record(base, commit_parents(base, repo)), encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record evidence")
+            (repo / "tools.py").write_text("changed\n", encoding="utf-8")
+            git(repo, "add", "tools.py")
+            git(repo, "commit", "--quiet", "-m", "change protected tool")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))

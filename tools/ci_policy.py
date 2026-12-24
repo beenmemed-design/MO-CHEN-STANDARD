@@ -249,6 +249,8 @@ def validate_status_evidence(
             else:
                 if parents != actual:
                     errors.append("tested_commit_parents differs from the ordered Git commit parents")
+                elif json.dumps(parents, separators=(",", ":")) != values["tested_commit_parents"]:
+                    errors.append("tested_commit_parents must use canonical compact JSON")
     return errors
 
 
@@ -323,24 +325,46 @@ def validate_status_history(
         return ["verified main SHA is not on the status commit's first-parent history"]
     start = history.index(verified_through_main_sha)
     commits = history[start + 1:]
-    if len(commits) != 1:
-        errors.append("STATUS evidence must be introduced by exactly one commit after verified main SHA")
+    status_commit_count = 0
+    protected_exact = {"STATUS.md", "AGENTS.md", "pyproject.toml"}
+    protected_prefixes = (
+        "core/", "contracts/", "tools/", "tests/", ".github/",
+        "adapters/github/", "platforms/", "verification/", "decisions/",
+    )
+
+    def is_protected(path: str) -> bool:
+        return path in protected_exact or any(path.startswith(prefix) for prefix in protected_prefixes)
+
     for commit in commits:
         try:
             parents = commit_parents(commit, repo_root)
             if not parents:
-                errors.append("STATUS evidence commit must have a first parent")
+                errors.append("first-parent history contains a commit without a parent")
                 continue
             records = _raw_diff_records(repo_root, parents[0], commit)
         except (OSError, subprocess.CalledProcessError, ValueError) as exc:
             errors.append(f"cannot inspect first-parent raw diff for {commit}: {exc}")
             continue
-        if len(records) != 1:
-            errors.append("STATUS evidence commit must change exactly one file")
+        if not records:
             continue
-        status, modes, path = records[0]
-        if status != "M" or modes != "100644:100644" or path != "STATUS.md":
-            errors.append("STATUS evidence commit may only modify root STATUS.md without a mode change")
+        status_records = [record for record in records if record[2] == "STATUS.md"]
+        if status_records:
+            status_commit_count += 1
+            if len(records) != 1 or len(status_records) != 1:
+                errors.append("STATUS evidence commit must atomically change root STATUS.md and no other file")
+                continue
+            status, modes, path = status_records[0]
+            if status != "M" or modes != "100644:100644" or path != "STATUS.md":
+                errors.append("STATUS evidence may not be added, deleted, renamed, copied or change mode")
+            continue
+        changed_protected = sorted({path for _, _, path in records if is_protected(path)})
+        if changed_protected:
+            errors.append(
+                "protected/normative file changed after verified main SHA: "
+                + ", ".join(changed_protected)
+            )
+    if status_commit_count != 1:
+        errors.append("exactly one atomic STATUS.md evidence commit is required after verified main SHA")
     if errors:
         return errors
     try:
