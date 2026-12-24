@@ -246,31 +246,30 @@ def _validate_run_record(run: dict[str, Any], run_id: str, attempt: int) -> None
 
 
 def _validate_workflow_run_record(
-    record: dict[str, Any], *, run_id: str, attempt: int,
-    repository_id: int, expected_sha: str,
+    record: dict[str, Any], *, run_id: str, attempt: int | None,
+    repository_id: int, expected_sha: str, require_success: bool,
 ) -> None:
+    """Validate immutable run identity and, when requested, one exact attempt."""
     if positive_run_id(record.get("id")) != run_id:
         raise EvidenceError("Actions API run ID mismatch")
-    if positive_attempt(record.get("run_attempt")) != attempt:
+    if attempt is not None and positive_attempt(record.get("run_attempt")) != attempt:
         raise EvidenceError("Actions API run attempt mismatch")
     if type(record.get("workflow_id")) is not int or record["workflow_id"] != WORKFLOW_ID:
         raise EvidenceError("Actions API workflow ID mismatch")
     if record.get("event") != "push" or record.get("head_branch") != "main":
         raise EvidenceError("Actions API run is not a main push")
-    if record.get("conclusion") != "success":
-        raise EvidenceError("Actions API run did not conclude successfully")
+    if require_success and record.get("conclusion") != "success":
+        raise EvidenceError("Actions API attempt did not conclude successfully")
     if record.get("head_sha") != expected_sha:
-        raise EvidenceError("Actions API head SHA differs from workflow_run event")
+        raise EvidenceError("Actions API head SHA differs from the expected main SHA")
     repo = record.get("repository")
     if not isinstance(repo, dict) or _positive_api_id(repo.get("id"), "Actions repository ID") != repository_id:
         raise EvidenceError("Actions API repository identity mismatch")
 
 
-def verify_main_run(
-    token: str, *, run_id: Any, attempt: Any, repository_id: Any,
-    expected_sha: str, now: datetime | None = None,
-) -> dict[str, Any]:
-    """Verify run, attempt, artifact metadata, ZIP digest, and embedded run identity."""
+def _verified_run_context(
+    token: str, *, run_id: Any, attempt: Any, repository_id: Any, expected_sha: str,
+) -> tuple[str, int, int]:
     normalized_run_id = positive_run_id(run_id)
     normalized_attempt = positive_attempt(attempt)
     normalized_repository_id = _positive_api_id(repository_id, "repository ID")
@@ -283,15 +282,52 @@ def verify_main_run(
     attempt_record = _api_get(
         token, f"/repos/{REPOSITORY}/actions/runs/{normalized_run_id}/attempts/{normalized_attempt}"
     )
+    # The run endpoint reflects the latest attempt. The exact attempt endpoint
+    # determines whether the requested historical attempt succeeded.
     _validate_workflow_run_record(
-        run, run_id=normalized_run_id, attempt=normalized_attempt,
+        run, run_id=normalized_run_id, attempt=None,
         repository_id=normalized_repository_id, expected_sha=expected_sha,
+        require_success=False,
     )
     _validate_workflow_run_record(
         attempt_record, run_id=normalized_run_id, attempt=normalized_attempt,
         repository_id=normalized_repository_id, expected_sha=expected_sha,
+        require_success=True,
     )
+    return normalized_run_id, normalized_attempt, normalized_repository_id
 
+
+def verify_main_run_context(
+    token: str, *, run_id: Any, attempt: Any, repository_id: Any, expected_sha: str,
+) -> dict[str, Any]:
+    """Verify a workflow_run event against the exact successful Actions attempt."""
+    normalized_run_id, normalized_attempt, normalized_repository_id = _verified_run_context(
+        token, run_id=run_id, attempt=attempt,
+        repository_id=repository_id, expected_sha=expected_sha,
+    )
+    return {
+        "run_id": normalized_run_id,
+        "attempt": normalized_attempt,
+        "repository_id": normalized_repository_id,
+        "head_sha": expected_sha,
+    }
+
+
+def _status_decimal(value: Any, label: str) -> int:
+    if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]*", value, re.ASCII):
+        raise EvidenceError(f"{label} must be a positive canonical ASCII-decimal value")
+    return int(value)
+
+
+def verify_main_run(
+    token: str, *, run_id: Any, attempt: Any, repository_id: Any,
+    expected_sha: str, now: datetime | None = None,
+) -> dict[str, Any]:
+    """Verify run, exact attempt, artifact metadata, ZIP digest and embedded identity."""
+    normalized_run_id, normalized_attempt, _ = _verified_run_context(
+        token, run_id=run_id, attempt=attempt,
+        repository_id=repository_id, expected_sha=expected_sha,
+    )
     artifacts_response = _api_get(
         token, f"/repos/{REPOSITORY}/actions/runs/{normalized_run_id}/artifacts?per_page=100"
     )
@@ -346,6 +382,98 @@ def verify_main_run(
         "summary": summary,
     }
 
+
+def verify_recorded_main_artifact(
+    token: str, status_values: dict[str, str], *, repository_id: Any,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Re-verify all persisted STATUS artifact identifiers against the live Actions API."""
+    if not isinstance(status_values, dict):
+        raise EvidenceError("STATUS evidence values must be an object")
+    run_id = positive_run_id(status_values.get("verified_by_run_id"))
+    attempt = _status_decimal(status_values.get("verified_run_attempt"), "verified_run_attempt")
+    artifact_id = _status_decimal(status_values.get("verified_artifact_id"), "verified_artifact_id")
+    expected_sha = status_values.get("verified_through_main_sha")
+    expected_digest = status_values.get("verified_artifact_sha256")
+    digest_match = re.fullmatch(r"[0-9a-f]{64}", expected_digest or "", re.ASCII)
+    if digest_match is None:
+        raise EvidenceError("verified_artifact_sha256 must be 64 lowercase hexadecimal characters")
+    recorded_expiry = _utc_datetime(
+        status_values.get("verified_artifact_expires_at"), "verified_artifact_expires_at"
+    )
+    normalized_run_id, normalized_attempt, _ = _verified_run_context(
+        token, run_id=run_id, attempt=attempt,
+        repository_id=repository_id, expected_sha=expected_sha,
+    )
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    artifacts_response = _api_get(
+        token, f"/repos/{REPOSITORY}/actions/runs/{normalized_run_id}/artifacts?per_page=100"
+    )
+    artifacts = artifacts_response.get("artifacts")
+    if not isinstance(artifacts, list) or any(not isinstance(item, dict) for item in artifacts):
+        raise EvidenceError("Actions artifact list is missing or malformed")
+    matches = [item for item in artifacts if item.get("id") == artifact_id]
+    if not matches:
+        if current >= recorded_expiry:
+            return {
+                "status": RUN_VERIFIED_ARTIFACT_EXPIRED,
+                "run_id": normalized_run_id,
+                "attempt": normalized_attempt,
+                "artifact_id": artifact_id,
+                "digest": digest_match.group(0),
+                "expires_at": recorded_expiry.isoformat().replace("+00:00", "Z"),
+                "head_sha": expected_sha,
+            }
+        raise EvidenceError("recorded artifact is unavailable before its recorded expiry")
+    if len(matches) != 1:
+        raise EvidenceError("recorded artifact ID is not unique")
+    artifact = matches[0]
+    if artifact.get("name") != ARTIFACT_NAME:
+        raise EvidenceError("recorded artifact ID has an unexpected name")
+    if _positive_api_id(artifact.get("id"), "artifact ID") != artifact_id:
+        raise EvidenceError("Actions artifact ID differs from STATUS")
+    digest = artifact.get("digest")
+    if digest != "sha256:" + digest_match.group(0):
+        raise EvidenceError("Actions artifact digest differs from STATUS")
+    expires_at = _utc_datetime(artifact.get("expires_at"), "artifact expires_at")
+    if expires_at != recorded_expiry:
+        raise EvidenceError("Actions artifact expiry differs from STATUS")
+    expired_flag = artifact.get("expired")
+    if type(expired_flag) is not bool:
+        raise EvidenceError("artifact API expired flag is missing or malformed")
+    if expired_flag:
+        if current < recorded_expiry:
+            raise EvidenceError("artifact is marked expired before its recorded expiry")
+        return {
+            "status": RUN_VERIFIED_ARTIFACT_EXPIRED,
+            "run_id": normalized_run_id,
+            "attempt": normalized_attempt,
+            "artifact_id": artifact_id,
+            "digest": digest_match.group(0),
+            "expires_at": recorded_expiry.isoformat().replace("+00:00", "Z"),
+            "head_sha": expected_sha,
+        }
+    if current >= recorded_expiry:
+        raise EvidenceError("artifact expiry has passed but API does not confirm expiration")
+    archive_url = artifact.get("archive_download_url")
+    if not isinstance(archive_url, str) or not archive_url:
+        raise EvidenceError("artifact archive_download_url is missing")
+    archive = _download_archive(token, archive_url)
+    actual_digest = hashlib.sha256(archive).hexdigest()
+    if actual_digest != digest_match.group(0):
+        raise EvidenceError("downloaded artifact ZIP digest does not match STATUS")
+    summary = read_summary_zip(archive)
+    _validate_run_record(summary.get("run"), normalized_run_id, normalized_attempt)
+    return {
+        "status": RUN_VERIFIED_ARTIFACT_VERIFIED,
+        "run_id": normalized_run_id,
+        "attempt": normalized_attempt,
+        "artifact_id": artifact_id,
+        "digest": actual_digest,
+        "expires_at": recorded_expiry.isoformat().replace("+00:00", "Z"),
+        "head_sha": expected_sha,
+        "summary": summary,
+    }
 
 def combine_freshness(local_policy_errors: list[str], artifact_status: str) -> str:
     """FRESH is possible only when local Git policy and verified artifact both pass."""

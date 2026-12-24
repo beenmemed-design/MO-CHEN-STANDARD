@@ -82,6 +82,7 @@ from adapters.github.actions_evidence import (  # noqa: E402
     read_summary_zip,
     require_main_push_event,
     verify_main_run,
+    verify_recorded_main_artifact,
 )
 
 
@@ -271,3 +272,134 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         self.assertNotEqual("FRESH", combine_freshness([], RUN_VERIFIED_ARTIFACT_EXPIRED))
         self.assertNotEqual("FRESH", combine_freshness([], "DOĞRULANAMADI"))
 
+
+
+    def _status_values(self, **overrides):
+        values = {
+            "verified_through_main_sha": "a" * 40,
+            "verified_by_run_id": "77",
+            "verified_run_attempt": "2",
+            "verified_artifact_id": "900",
+            "verified_artifact_sha256": hashlib.sha256(self.archive).hexdigest(),
+            "verified_artifact_expires_at": "2099-12-31T23:59:59Z",
+            "verified_at": "2026-12-24T12:00:00Z",
+            "tested_sha": "a" * 40,
+            "tested_commit_parents": "[]",
+        }
+        values.update(overrides)
+        return values
+
+    def test_recorded_status_fields_are_reverified_against_exact_api_artifact(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": [self.artifact]}
+        ]), patch(
+            "adapters.github.actions_evidence._download_archive", return_value=self.archive
+        ):
+            result = verify_recorded_main_artifact(
+                "read-token", self._status_values(), repository_id=1488549096
+            )
+        self.assertEqual(RUN_VERIFIED_ARTIFACT_VERIFIED, result["status"])
+        self.assertEqual("77", result["run_id"])
+        self.assertEqual(2, result["attempt"])
+        self.assertEqual(900, result["artifact_id"])
+        self.assertEqual("a" * 40, result["head_sha"])
+
+    def test_recorded_status_run_sha_must_match_live_actions_run(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token",
+                self._status_values(verified_through_main_sha="b" * 40, tested_sha="b" * 40),
+                repository_id=1488549096,
+            )
+
+    def test_recorded_status_attempt_must_match_exact_attempt_endpoint(self):
+        wrong_attempt = dict(self.run_record, run_attempt=1)
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, wrong_attempt
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token", self._status_values(), repository_id=1488549096
+            )
+
+    def test_recorded_status_artifact_id_must_match_api(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": [self.artifact]}
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token", self._status_values(verified_artifact_id="901"),
+                repository_id=1488549096,
+            )
+
+    def test_recorded_status_artifact_digest_must_match_api(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": [self.artifact]}
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token",
+                self._status_values(verified_artifact_sha256="b" * 64),
+                repository_id=1488549096,
+            )
+
+    def test_recorded_status_expiry_must_match_api(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": [self.artifact]}
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token",
+                self._status_values(verified_artifact_expires_at="2099-12-30T23:59:59Z"),
+                repository_id=1488549096,
+            )
+
+    def test_recorded_expired_artifact_never_becomes_fresh(self):
+        from datetime import datetime, timezone
+        expired_artifact = dict(
+            self.artifact,
+            expires_at="2020-01-01T00:00:00Z",
+            expired=True,
+        )
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": [expired_artifact]}
+        ]):
+            result = verify_recorded_main_artifact(
+                "read-token",
+                self._status_values(verified_artifact_expires_at="2020-01-01T00:00:00Z"),
+                repository_id=1488549096,
+                now=datetime(2026, 12, 24, tzinfo=timezone.utc),
+            )
+        self.assertEqual(RUN_VERIFIED_ARTIFACT_EXPIRED, result["status"])
+        self.assertNotEqual("FRESH", combine_freshness([], result["status"]))
+
+    def test_missing_recorded_artifact_after_expiry_is_historical_expired(self):
+        from datetime import datetime, timezone
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": []}
+        ]):
+            result = verify_recorded_main_artifact(
+                "read-token",
+                self._status_values(verified_artifact_expires_at="2020-01-01T00:00:00Z"),
+                repository_id=1488549096,
+                now=datetime(2026, 12, 24, tzinfo=timezone.utc),
+            )
+        self.assertEqual(RUN_VERIFIED_ARTIFACT_EXPIRED, result["status"])
+
+    def test_missing_recorded_artifact_before_expiry_is_unverifiable(self):
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            self.run_record, self.run_record, {"artifacts": []}
+        ]), self.assertRaises(EvidenceError):
+            verify_recorded_main_artifact(
+                "read-token", self._status_values(), repository_id=1488549096
+            )
+
+    def test_latest_run_attempt_does_not_replace_requested_historical_attempt(self):
+        latest = dict(self.run_record, run_attempt=3, conclusion="failure")
+        with patch("adapters.github.actions_evidence._api_get", side_effect=[
+            latest, self.run_record, {"artifacts": [self.artifact]}
+        ]), patch(
+            "adapters.github.actions_evidence._download_archive", return_value=self.archive
+        ):
+            result = verify_recorded_main_artifact(
+                "read-token", self._status_values(), repository_id=1488549096
+            )
+        self.assertEqual(RUN_VERIFIED_ARTIFACT_VERIFIED, result["status"])

@@ -502,46 +502,72 @@ def event_payload():
         raise GateError("GitHub event must be an object")
     return name,payload
 def verify_main_evidence():
-    """Verify a trusted main-push run and never promote expired/unknown evidence."""
-    name, event = event_payload()
+    """Verify the triggering main run and the exact artifact recorded in STATUS."""
+    name, payload = event_payload()
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if repo_root not in sys.path:
         sys.path.insert(0, repo_root)
     from pathlib import Path
     from adapters.github.actions_evidence import (
-        RUN_VERIFIED_ARTIFACT_VERIFIED, combine_freshness, verify_event_evidence,
+        RUN_VERIFIED_ARTIFACT_VERIFIED,
+        combine_freshness,
+        require_main_push_event,
+        verify_main_run_context,
+        verify_recorded_main_artifact,
     )
-    from ci_policy import STATUS_FIELDS, parse_status_evidence, validate_status_history
-    evidence = verify_event_evidence(os.environ.get("ACTIONS_READ_TOKEN", ""), name, event)
+    from ci_policy import parse_status_evidence, validate_status_history
+
+    token = os.environ.get("ACTIONS_READ_TOKEN", "")
+    event = require_main_push_event(name, payload)
+    trigger = verify_main_run_context(
+        token,
+        run_id=event["run_id"],
+        attempt=event["attempt"],
+        repository_id=event["repository_id"],
+        expected_sha=event["head_sha"],
+    )
     try:
         status_result = subprocess.run(
-            ["git", "show", f"{evidence['head_sha']}:STATUS.md"],
-            cwd=repo_root, capture_output=True, text=True, check=True,
+            ["git", "show", f"{event['head_sha']}:STATUS.md"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=True,
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         raise GateError(f"STATUS.md unavailable at verified main SHA: {exc}") from exc
-    status_text = status_result.stdout
-    present = [field for field in STATUS_FIELDS if any(
-        line.startswith(f"**{field}:** ") for line in status_text.splitlines()
-    )]
-    if not present:
-        local_errors = ["canonical STATUS evidence block is not present yet"]
-    elif len(present) != len(STATUS_FIELDS):
-        raise GateError("STATUS evidence is partial; all nine fields must be atomic")
-    else:
-        values = parse_status_evidence(status_text)
-        local_errors = validate_status_history(
-            Path(repo_root), values["verified_through_main_sha"], evidence["head_sha"]
-        )
-        if local_errors:
-            raise GateError("local ci_policy validation failed: " + "; ".join(local_errors))
-    freshness = combine_freshness(local_errors, evidence["status"])
-    print(f"Main run: {evidence['run_id']} attempt {evidence['attempt']}")
-    print(f"Main SHA: {evidence['head_sha']}")
-    print(f"Artifact: {evidence['artifact_id']} — {evidence['status']}")
+
+    try:
+        status_values = parse_status_evidence(status_result.stdout)
+    except ValueError as exc:
+        raise GateError(f"STATUS evidence is absent, partial or malformed: {exc}") from exc
+
+    local_errors = validate_status_history(
+        Path(repo_root),
+        status_values["verified_through_main_sha"],
+        event["head_sha"],
+    )
+    if local_errors:
+        raise GateError("local ci_policy validation failed: " + "; ".join(local_errors))
+
+    recorded_artifact = verify_recorded_main_artifact(
+        token,
+        status_values,
+        repository_id=event["repository_id"],
+    )
+    freshness = combine_freshness(local_errors, recorded_artifact["status"])
+    print(f"Trigger run: {trigger['run_id']} attempt {trigger['attempt']}")
+    print(f"Trigger main SHA: {trigger['head_sha']}")
+    print(
+        "Recorded evidence: "
+        f"run {recorded_artifact['run_id']} attempt {recorded_artifact['attempt']}; "
+        f"artifact {recorded_artifact['artifact_id']}"
+    )
+    print(f"Recorded main SHA: {recorded_artifact['head_sha']}")
+    print(f"Artifact state: {recorded_artifact['status']}")
     print(f"Freshness: {freshness}")
-    if evidence["status"] != RUN_VERIFIED_ARTIFACT_VERIFIED:
-        raise GateError("main run artifact is expired or unverifiable")
+    if freshness != "FRESH" or recorded_artifact["status"] != RUN_VERIFIED_ARTIFACT_VERIFIED:
+        raise GateError("STATUS evidence is not FRESH; main-push artifact verification failed")
     return 0
 
 def main():
