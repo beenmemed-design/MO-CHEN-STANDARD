@@ -477,7 +477,7 @@ def verify_recorded_main_artifact(
     archive_url = artifact.get("archive_download_url")
     if not isinstance(archive_url, str) or not archive_url:
         raise EvidenceError("artifact archive_download_url is missing")
-    archive = _download_archive(token, archive_url)
+    archive = _download_archive(token, archive_url, artifact_id)
     actual_digest = hashlib.sha256(archive).hexdigest()
     if actual_digest != digest_match.group(0):
         raise EvidenceError("downloaded artifact ZIP digest does not match STATUS")

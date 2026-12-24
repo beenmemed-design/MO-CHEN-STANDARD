@@ -254,7 +254,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         with patch("adapters.github.actions_evidence._api_get", side_effect=[
             self.run_record, self.run_record, {"artifacts": [self.artifact]}
         ]), patch(
-            "adapters.github.actions_evidence._download_archive", return_value=self.archive
+            "adapters.github.actions_evidence._download_archive", autospec=True, return_value=self.archive
         ):
             result = verify_main_run(
                 "read-token", run_id=77, attempt=2, repository_id=1488549096,
@@ -269,7 +269,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         with patch("adapters.github.actions_evidence._api_get", side_effect=[
             self.run_record, self.run_record, {"artifacts": [old_artifact]}
         ]), patch(
-            "adapters.github.actions_evidence._download_archive", return_value=old_archive
+            "adapters.github.actions_evidence._download_archive", autospec=True, return_value=old_archive
         ), self.assertRaises(EvidenceError):
             verify_main_run(
                 "read-token", run_id=77, attempt=2, repository_id=1488549096,
@@ -280,7 +280,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         with patch("adapters.github.actions_evidence._api_get", side_effect=[
             self.run_record, self.run_record, {"artifacts": [self.artifact]}
         ]), patch(
-            "adapters.github.actions_evidence._download_archive", return_value=b"not the artifact"
+            "adapters.github.actions_evidence._download_archive", autospec=True, return_value=b"not the artifact"
         ), self.assertRaises(EvidenceError):
             verify_main_run(
                 "read-token", run_id=77, attempt=2, repository_id=1488549096,
@@ -331,7 +331,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         with patch("adapters.github.actions_evidence._api_get", side_effect=[
             self.run_record, self.run_record, {"artifacts": [self.artifact]}
         ]), patch(
-            "adapters.github.actions_evidence._download_archive", return_value=self.archive
+            "adapters.github.actions_evidence._download_archive", autospec=True, return_value=self.archive
         ):
             result = verify_recorded_main_artifact(
                 "read-token", self._status_values(), repository_id=1488549096
@@ -435,7 +435,7 @@ class ActionsEvidenceAPITests(unittest.TestCase):
         with patch("adapters.github.actions_evidence._api_get", side_effect=[
             latest, self.run_record, {"artifacts": [self.artifact]}
         ]), patch(
-            "adapters.github.actions_evidence._download_archive", return_value=self.archive
+            "adapters.github.actions_evidence._download_archive", autospec=True, return_value=self.archive
         ):
             result = verify_recorded_main_artifact(
                 "read-token", self._status_values(), repository_id=1488549096
