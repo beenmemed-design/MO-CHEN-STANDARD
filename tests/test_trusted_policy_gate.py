@@ -371,3 +371,17 @@ class EvaluationTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+class StatusProtectionTests(unittest.TestCase):
+    def test_status_is_a_protected_root_file(self):
+        self.assertIn("STATUS.md", REQUIRED)
+        result = protected([{"filename": "STATUS.md", "status": "modified"}], ("STATUS.md",))
+        self.assertEqual(1, len(result))
+
+    def test_readme_is_not_added_to_status_only_protection(self):
+        self.assertNotIn("README.md", REQUIRED)
+        self.assertEqual([], protected([{"filename": "README.md", "status": "modified"}], ("STATUS.md",)))
+
+    def test_status_rename_out_of_root_remains_protected(self):
+        result = protected([{"filename": "docs/STATUS.md", "previous_filename": "STATUS.md", "status": "renamed"}], ("STATUS.md",))
+        self.assertEqual(1, len(result))

@@ -33,6 +33,7 @@ PATRON, yalnız bu ilk kuruluş PR'ı için şu sınırlarla istisna verir:
 - platforms/** içindeki rol/ajan yönergeleri
 - verification/** içindeki zorunlu kalite ve kabul testleri
 - decisions/**
+- STATUS.md
 
 Bu alanlardan birini değiştiren PR:
 1. Değişiklik gerekçesini, riskini ve etkisini açıkça bildirir.
@@ -75,7 +76,7 @@ Base SHA `0bd4dcba7643980f43a287a5a26430a1eaad3c42` does not contain an audit sc
 
 ### GitHub App ve token sınırları
 
-- MO CHEN Trusted Policy Gate App yalnız MO-CHEN-STANDARD deposuna kurulur. Yalnız Checks: Read & write gerekir; Commit statuses ve diğer depo izinleri No access, webhook Inactive olur.
+- MO CHEN Trusted Policy Gate App yalnız MO-CHEN-STANDARD deposuna kurulur. Check Runs yazımı için runtime installation token yalnız Checks: Read & write kapsamındadır. Ruleset expected status-check source olarak App seçimi için App kurulumunda Commit statuses / statuses:write gerekip gerekmediği canlı UI/API ile doğrulanmadan kesin hükme bağlanmaz; diğer ilgisiz depo izinleri No access, webhook Inactive kalır.
 - trusted-gate Environment yalnız main dalına izin verir. TRUSTED_GATE_APP_ID Environment variable; TRUSTED_GATE_APP_PRIVATE_KEY Environment secret olarak tutulur.
 - GITHUB_TOKEN yalnız contents: read, pull-requests: read ve issues: read kullanır. Check Run yazımı ayrı App installation token ile yapılır; token tek repo ve checks: write izniyle daraltılır.
 - App ID, Installation ID ve Ruleset integration_id farklı kimliklerdir. Ruleset beklenen kaynak alanında yalnız App integration_id seçilir.
@@ -115,3 +116,10 @@ Bu onay yalnız tam eşleşen PR, Base SHA, HEAD SHA ve korumalı dosya kümesi 
 6. Gerçek App, Environment, Ruleset kaynak kimliği ve negatif test doğrulanmadan F-06 canlı etkin kabul edilmez.
 
 **Durum:** DEV uygulama önerisi; PATRON ön onayı, bağımsız AUDIT, canlı App kurulumu, Ruleset bağlama ve negatif test bekleniyor.
+
+### STATUS kanıt koruması — P0
+
+- Yalnız kök STATUS.md korumalı alana eklenmiştir; README, ROADMAP, CHANGELOG veya genel dokümantasyon bu ekleme nedeniyle korumalı değildir.
+- STATUS.md değişikliklerinde filename ve previous_filename birlikte değerlendirilir; kök dosyayı başka yola taşıyarak korumadan çıkarmak mümkün değildir.
+- Dokuz kanonik kanıt alanı tek commit'te atomik yazılır; PR #11 açıklayıcı STATUS metnini değiştirebilir ancak bu dokuz alanı içermez.
+- App kurulum izni ile workflow runtime token izni ayrıdır. Runtime Check Run çağrısı yalnız checks:write kullanır; Ruleset kaynak seçimi için App installation statuses:write gereksinimi canlı test edilene kadar Commit statuses: No access kesin kabul sayılmaz.

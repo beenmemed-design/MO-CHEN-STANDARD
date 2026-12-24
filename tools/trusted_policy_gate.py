@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,7 +25,7 @@ ADR = "decisions/ADR-0002-bootstrap-exception-and-protected-paths.md"
 PAGE, MAX_FILES, MAX_PAGES = 100, 3000, 100
 SHA = re.compile(r"^[0-9a-f]{40}$")
 EXTRA = {"decisions/**"}
-REQUIRED = {"core/**","contracts/**","tools/**","tests/**","pyproject.toml",
+REQUIRED = {"STATUS.md", "core/**","contracts/**","tools/**","tests/**","pyproject.toml",
  ".github/workflows/**",".github/CODEOWNERS",".github/dependabot.yml",
  ".github/pull_request_template.md","AGENTS.md","adapters/github/**",
  "platforms/**","verification/**"}
@@ -500,16 +501,62 @@ def event_payload():
     if not isinstance(payload,dict):
         raise GateError("GitHub event must be an object")
     return name,payload
+def verify_main_evidence():
+    """Verify a trusted main-push run and never promote expired/unknown evidence."""
+    name, event = event_payload()
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    from pathlib import Path
+    from adapters.github.actions_evidence import (
+        RUN_VERIFIED_ARTIFACT_VERIFIED, combine_freshness, verify_event_evidence,
+    )
+    from ci_policy import STATUS_FIELDS, parse_status_evidence, validate_status_history
+    evidence = verify_event_evidence(os.environ.get("ACTIONS_READ_TOKEN", ""), name, event)
+    try:
+        status_result = subprocess.run(
+            ["git", "show", f"{evidence['head_sha']}:STATUS.md"],
+            cwd=repo_root, capture_output=True, text=True, check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise GateError(f"STATUS.md unavailable at verified main SHA: {exc}") from exc
+    status_text = status_result.stdout
+    present = [field for field in STATUS_FIELDS if any(
+        line.startswith(f"**{field}:** ") for line in status_text.splitlines()
+    )]
+    if not present:
+        local_errors = ["canonical STATUS evidence block is not present yet"]
+    elif len(present) != len(STATUS_FIELDS):
+        raise GateError("STATUS evidence is partial; all nine fields must be atomic")
+    else:
+        values = parse_status_evidence(status_text)
+        local_errors = validate_status_history(
+            Path(repo_root), values["verified_through_main_sha"], evidence["head_sha"]
+        )
+        if local_errors:
+            raise GateError("local ci_policy validation failed: " + "; ".join(local_errors))
+    freshness = combine_freshness(local_errors, evidence["status"])
+    print(f"Main run: {evidence['run_id']} attempt {evidence['attempt']}")
+    print(f"Main SHA: {evidence['head_sha']}")
+    print(f"Artifact: {evidence['artifact_id']} — {evidence['status']}")
+    print(f"Freshness: {freshness}")
+    if evidence["status"] != RUN_VERIFIED_ARTIFACT_VERIFIED:
+        raise GateError("main run artifact is expired or unverifiable")
+    return 0
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("resolve")
+    s.add_parser("verify-main-evidence")
     e=s.add_parser("evaluate")
     e.add_argument("--pr-number",type=int,required=True)
     e.add_argument("--expected-head-sha",required=True)
     a=p.parse_args()
     try:
         repo_context()
+        if a.cmd == "verify-main-evidence":
+            return verify_main_evidence()
         read=GitHub(os.environ.get("GH_READ_TOKEN") or os.environ.get("GITHUB_TOKEN") or "")
         if a.cmd=="resolve":
             name,event=event_payload()

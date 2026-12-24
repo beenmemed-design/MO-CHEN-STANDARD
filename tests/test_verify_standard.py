@@ -24,6 +24,7 @@ class VerifyStandardTests(unittest.TestCase):
         self.assertIn(".github/workflows/trusted-policy-gate.yml", REQUIRED)
         self.assertIn("tools/trusted_policy_gate.py", REQUIRED)
         self.assertIn("tests/test_trusted_policy_gate.py", REQUIRED)
+        self.assertIn("adapters/github/actions_evidence.py", REQUIRED)
 
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:

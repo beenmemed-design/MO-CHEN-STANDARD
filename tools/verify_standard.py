@@ -18,7 +18,7 @@ REQUIRED = [
     "tests/test_create_test_summary.py", "tests/test_run_unit_tests.py",
     "tests/test_verify_standard.py", "tests/test_github_adapter.py", "tests/test_trusted_policy_gate.py", ".github/workflows/quality-gate.yml", ".github/workflows/trusted-policy-gate.yml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md",
-    "adapters/github/README.md", "adapters/github/__init__.py",
+    "adapters/github/README.md", "adapters/github/__init__.py", "adapters/github/actions_evidence.py",
     "adapters/github/patron_approval.py", "adapters/stacks/node/README.md",
     "adapters/stacks/python/README.md", "platforms/google-ai-studio-build/SETUP.md",
     "platforms/google-ai-studio-build/PROMPTS.md", "platforms/chatgpt-projects/INSTRUCTIONS.md",
