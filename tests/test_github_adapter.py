@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import hashlib
 import zipfile
+import stat
 import json
 import os
 import sys
@@ -188,6 +189,42 @@ class ActionsEvidenceParsingTests(unittest.TestCase):
     def test_zip_rejects_path_traversal(self):
         with self.assertRaises(EvidenceError):
             read_summary_zip(make_evidence_zip(entries=[("../test-summary.json", b'{}')]))
+
+
+    def test_zip_rejects_duplicate_entry_names(self):
+        with self.assertRaises(EvidenceError):
+            read_summary_zip(make_evidence_zip(entries=[
+                ("test-summary.json", b'{"run":{}}'),
+                ("test-summary.json", b'{"run":{}}'),
+            ]))
+
+    def test_zip_rejects_symlink_entry(self):
+        buffer = io.BytesIO()
+        info = zipfile.ZipInfo("test-summary.json")
+        info.create_system = 3
+        info.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr(info, b"target.json")
+        with self.assertRaises(EvidenceError):
+            read_summary_zip(buffer.getvalue())
+
+    def test_zip_rejects_absolute_entry_path(self):
+        with self.assertRaises(EvidenceError):
+            read_summary_zip(make_evidence_zip(entries=[("/test-summary.json", b"{}")]))
+
+    def test_zip_rejects_uncompressed_size_over_256_kib(self):
+        payload = b"0" * (256 * 1024 + 1)
+        with self.assertRaises(EvidenceError):
+            read_summary_zip(make_evidence_zip(payload))
+
+    def test_zip_rejects_compressed_entry_over_64_kib(self):
+        payload = b"".join(
+            hashlib.sha256(index.to_bytes(4, "big")).digest()
+            for index in range(2063)
+        )
+        self.assertGreater(len(payload), 64 * 1024)
+        with self.assertRaises(EvidenceError):
+            read_summary_zip(make_evidence_zip(payload))
 
 
 class ActionsEvidenceAPITests(unittest.TestCase):

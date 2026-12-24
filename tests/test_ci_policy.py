@@ -189,6 +189,60 @@ class SkipPolicyRulesTests(unittest.TestCase):
         self.assertTrue(validate_skipped_tests([self.detail], policy))
 
 
+    def test_status_addition_is_rejected_not_treated_as_modification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "README.md", "base\n", "base")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "add status evidence")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_deletion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "STATUS.md").unlink()
+            git(repo, "add", "-u", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "delete status")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_mode_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "STATUS.md")
+            git(repo, "update-index", "--chmod=+x", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "change status mode")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_symlink_type_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "status-record.txt").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            (repo / "STATUS.md").unlink()
+            (repo / "STATUS.md").symlink_to("status-record.txt")
+            git(repo, "add", "-A")
+            git(repo, "commit", "--quiet", "-m", "replace status with symlink")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+
 if __name__ == "__main__":
     unittest.main()
 
