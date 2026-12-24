@@ -17,6 +17,8 @@ from ci_policy import (  # noqa: E402
     load_base_skip_policy,
     validate_skipped_tests,
     validate_tested_revision,
+    validate_status_history,
+    validate_status_evidence,
 )
 
 BASE = "1" * 40
@@ -187,5 +189,223 @@ class SkipPolicyRulesTests(unittest.TestCase):
         self.assertTrue(validate_skipped_tests([self.detail], policy))
 
 
+    def test_status_addition_is_rejected_not_treated_as_modification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "README.md", "base\n", "base")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "add status evidence")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_deletion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "STATUS.md").unlink()
+            git(repo, "add", "-u", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "delete status")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_mode_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "STATUS.md")
+            git(repo, "update-index", "--chmod=+x", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "change status mode")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_symlink_type_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "historical\n", "base")
+            (repo / "status-record.txt").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            (repo / "STATUS.md").unlink()
+            (repo / "STATUS.md").symlink_to("status-record.txt")
+            git(repo, "add", "-A")
+            git(repo, "commit", "--quiet", "-m", "replace status with symlink")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+def status_record(tested: str, parents: list[str]) -> str:
+    return (
+        f"**verified_through_main_sha:** \x60{tested}\x60\n"
+        "**verified_by_run_id:** \x601234\x60\n"
+        "**verified_run_attempt:** \x602\x60\n"
+        "**verified_artifact_id:** \x605678\x60\n"
+        f"**verified_artifact_sha256:** \x60{'a' * 64}\x60\n"
+        "**verified_artifact_expires_at:** \x602099-12-31T23:59:59Z\x60\n"
+        "**verified_at:** \x602026-12-24T12:00:00Z\x60\n"
+        f"**tested_sha:** \x60{tested}\x60\n"
+        f"**tested_commit_parents:** \x60{json.dumps(parents, separators=(',', ':'))}\x60\n"
+    )
+
+
+class StatusEvidenceHistoryTests(unittest.TestCase):
+    def test_one_atomic_root_status_commit_is_valid(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "verified main")
+            evidence = status_record(base, commit_parents(base, repo))
+            (repo / "STATUS.md").write_text(evidence, encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record verified main evidence")
+            head = git(repo, "rev-parse", "HEAD")
+            errors = validate_status_history(
+                repo, base, head,
+                now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc),
+            )
+            self.assertEqual([], errors)
+
+    def test_status_evidence_must_be_complete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            partial = "**verified_through_main_sha:** \x60" + base + "\x60\n"
+            self.assertTrue(validate_status_evidence(partial, repo))
+
+    def test_expiry_is_classified_by_live_actions_evidence_not_local_parser(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            record = status_record(base, commit_parents(base, repo)).replace(
+                "2099-12-31T23:59:59Z", "2020-01-01T00:00:00Z"
+            )
+            self.assertTrue(validate_status_evidence(
+                record, repo, now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc)
+            ), [])
+
+    def test_status_metadata_commit_cannot_change_other_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            (repo / "README.md").write_text("also changed\n", encoding="utf-8")
+            git(repo, "add", "STATUS.md", "README.md")
+            git(repo, "commit", "--quiet", "-m", "mixed metadata and docs")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_metadata_must_be_one_atomic_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text("intermediate edit\n", encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "partial metadata")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "complete metadata")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_evidence_rejects_rename_and_wrong_root_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only\n", "base")
+            (repo / "STATUS.md").rename(repo / "docs-status.md")
+            (repo / "STATUS.md").write_text(
+                status_record(base, commit_parents(base, repo)), encoding="utf-8"
+            )
+            git(repo, "add", "-A")
+            git(repo, "commit", "--quiet", "-m", "rename status")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_status_parent_claim_must_match_git_parent_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only\n", "base")
+            fake_parent = "f" * 40
+            record = status_record(base, [fake_parent])
+            self.assertTrue(validate_status_evidence(record, repo))
+
+
+    def test_document_commit_after_status_record_makes_record_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text(status_record(base, commit_parents(base, repo)), encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record evidence")
+            (repo / "README.md").write_text("editorial update\n", encoding="utf-8")
+            git(repo, "add", "README.md")
+            git(repo, "commit", "--quiet", "-m", "update public readme")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_verified_main_sha_must_be_on_first_parent_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            other = commit_file(repo, "other.txt", "other\n", "unrelated")
+            record = status_record(other, commit_parents(other, repo))
+            (repo / "STATUS.md").write_text(record, encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record unrelated sha")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+    def test_protected_tool_change_after_status_makes_record_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            (repo / "STATUS.md").write_text(status_record(base, commit_parents(base, repo)), encoding="utf-8")
+            git(repo, "add", "STATUS.md")
+            git(repo, "commit", "--quiet", "-m", "record evidence")
+            (repo / "tools").mkdir()
+            (repo / "tools/ci_policy.py").write_text("changed\n", encoding="utf-8")
+            git(repo, "add", "tools/ci_policy.py")
+            git(repo, "commit", "--quiet", "-m", "change protected tool")
+            head = git(repo, "rev-parse", "HEAD")
+            self.assertTrue(validate_status_history(repo, base, head))
+
+
+    def test_verified_at_in_future_is_rejected(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            init_repo(repo)
+            base = commit_file(repo, "STATUS.md", "Historical snapshot only.\n", "base")
+            record = status_record(base, commit_parents(base, repo)).replace(
+                "2026-12-24T12:00:00Z", "2099-01-01T00:00:00Z"
+            )
+            self.assertTrue(validate_status_evidence(
+                record, repo, now=datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc)
+            ))
