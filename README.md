@@ -1,59 +1,66 @@
 # MO CHEN STANDARD
 
-**Bağımsız yazılım mühendisliği, geliştirme yönetişimi ve kanıt standardı.**
+**İnsan kontrolünde, kanıta dayalı yazılım mühendisliği yönetişim standardı.**
 
-> **Durum:** 0.1.0-mvp-draft — PR #1 birleşti; PR #3 açık/taslak ve merge edilmemiş. Son tamamlanmış dokümantasyon CI snapshot'ı HEAD `8e6ec82269b9e2c5d3e30e244bd2b1cf342cae65`, [Run 49113578134](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions/runs/49113578134) SUCCESS: 128/128 test, 41/41 Gitleaks, 10/10 required check. PATRON yorumu [#7668243006](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3#issuecomment-7668243006) yalnızca önceki HEAD `a404c1f...` için geçerlidir. Bu README tarihli kanıt snapshot'ıdır; canlı HEAD ve CI durumu için [PR #3](https://github.com/beenmemed-design/MO-CHEN-STANDARD/pull/3) ve [Actions](https://github.com/beenmemed-design/MO-CHEN-STANDARD/actions) esas alınır. F-06, F-AUDIT-03, F-PR3-11, kaynak kurtarma ve iki pilot açıktır. Ayrıntı: [STATUS](STATUS.md), [ROADMAP](ROADMAP.md), [Issue #2](https://github.com/beenmemed-design/MO-CHEN-STANDARD/issues/2).  
-> **Sürüm:** 0.1.0-mvp-draft
+MO CHEN STANDARD; insanın doğal dilde verdiği yazılım hedeflerini, farklı teknoloji yığınlarında uygulanabilen kontrollü bir mühendislik sürecine dönüştürür. Amaç daha fazla belge veya otomasyon üretmek değil; gerekli kararları, gerçek test kanıtını ve insan onayını birbirinden ayırmaktır.
 
-MO CHEN, insan proje sahibinin doğal dilde verdiği hedefleri gereksinime, mimari plana, doğrulanabilir koda ve kontrollü yayına dönüştüren projelerden bağımsız bir standarttır.
+> **Durum:** `0.1.0-mvp-draft`. Bu depo tamamlanmış bir AI platformu veya production-ready ürün değildir. MVP standardı ve GitHub tabanlı bazı kontroller uygulanmıştır; gerçek tüketici projelerde iki pilot, kurulum/güncelleme/rollback kanıtı ve 1.0.0 kabulü henüz tamamlanmamıştır.
 
-## Başlangıç
-PATRON komut ezberlemek veya JSON doldurmak zorunda değildir. Normal Türkçe ile isteğini anlatır.
+## Roller
 
-1. **PLAN:** Gereksinim, kabul kriteri, risk ve teknik plan.
-2. **DEV:** Onaylı kapsam, test, kalite kontrolleri ve PR.
-3. **AUDIT:** Bağımsız kanıt incelemesi.
-4. **PATRON:** Nihai kabul, merge ve yayın kararı.
-5. **RELEASE & OPERATIONS:** Yayın, canlı doğrulama, izleme ve rollback.
+| Rol | Sorumluluk |
+|---|---|
+| **PATRON** | İnsan sahibi; kapsamı, riski, kabulü ve nihai kararları belirler. |
+| **PLANCI** | Gereksinim, kabul kriteri, mimari ve test planı üretir. |
+| **DEV** | Onaylı kapsamı uygular, test eder ve PR sunar. |
+| **AUDITOR** | Katkı vermediği değişikliği güvenilir Base SHA ve gerçek kanıtlarla salt okunur denetler. |
 
-## Değişmez ilkeler
-- İnsan PATRON nihai yetki sahibidir.
-- Bir oturum yalnızca tek rol üstlenir.
-- DEV kendi katkısını bağımsız denetleyemez.
-- Makinece doğrulanabilen kontrol yazılı beyanla geçilmiş sayılamaz.
-- Test, CI, denetim ve canlı doğrulama farklı kanıttır.
-- Teknoloji araçları adaptörle seçilir; her projeye aynı stack dayatılmaz.
-- Solo/multi-reviewer yönetişim profili, light/standard/high güvence profilinden ayrıdır.
-- Public görünürlük, dış kişilere write/admin yetkisi vermez.
+Bir oturum tek rol üstlenir. DEV kendi katkısına bağımsız AUDIT veremez. Merge, release ve deploy kararı PATRON'a aittir.
 
-## Depo haritası
-- `AGENTS.md`: Kısa ajan giriş kapısı.
-- `ROADMAP.md`: PR #1 sonrası aşamalar ve 1.0.0 kabul kapıları.
-- `core/`: Beş bağlayıcı belge.
-- `contracts/`: Test özeti ve denetim raporu sözleşmeleri.
-- `tools/`: Doğrulayıcılar.
-- `adapters/github/`: GitHub olay, SHA, Actions ve branch koruma eşlemesi.
-- `adapters/stacks/`: Node/TypeScript ve Python doğrulama komut adaptörleri.
-- `platforms/`: ChatGPT, Google AI Studio Build ve Claude PATRON EDITOR yönergeleri.
-- `templates/`: Proje/plan/PR şablonları.
-- `verification/`: Pilot ve kabul testleri.
-- `decisions/`: Mimari kararlar.
-- `reviews/`: AI Studio, Claude ve bağımsız denetim raporları; formal AUDIT ile danışmanlık raporu ayrı tutulur.
-- `source-2.1.2/`: Özgün 2.1.2 kaynak arşivi; tam kaynak yüklenene kadar yer tutucu.
-- `draft-v0.2/`: Önceki v0.2 taslağı; tam ZIP içeriği yüklenene kadar yer tutucu.
-- `.github/`: CI ve depo yapılandırması.
+## Çalışma akışı
 
-## Yerel doğrulama
-Python 3.11+ desteklenir; CI uyumluluk matrisi Python 3.11 ve 3.14.10 sürümlerini sınar. Ruff sözdizimi tabanı `py311` olarak ayarlanmıştır. `contracts/requirements.txt` hash kilidi GitHub Actions Ubuntu 24.04 x86_64 hedefi içindir; diğer yerel platformlar aynı tam sürüm pinlerini içeren `contracts/requirements.in` girdisini kullanır.
+1. PATRON hedefi ve kapsamı belirler.
+2. PLANCI gereksinim, kabul kriteri, risk ve doğrulama planını çıkarır.
+3. Gerekli ön onaydan sonra DEV değişikliği ayrı dalda uygular ve PR açar.
+4. CI, belirli bir commit üzerinde otomatik kontrolleri çalıştırır.
+5. Bağımsız AUDITOR gerçek diff'i ve kanıtları Base SHA'daki kurallara göre inceler.
+6. PATRON kabul ve merge kararını ayrı ayrı verir.
+7. Release/deploy ve canlı doğrulama ayrı kabul kapılarıdır.
 
-Bu depo Python paketi olarak dağıtılmaz; `pyproject.toml` yalnızca Ruff araç yapılandırmasıdır. Bu nedenle sahte `[project]`/`requires-python` metadatası tanımlanmaz.
+**Kanıtlar birbirinin yerine geçmez:** CI başarısı ≠ bağımsız AUDIT ≠ PATRON kabulü ≠ merge ≠ canlı doğrulama. PR HEAD değişirse eski HEAD'e ait CI ve AUDIT yeni değişikliği kapsamaz.
 
-Python 3.11+:
-~~~sh
-python -m pip install -r contracts/requirements.in
-python tools/verify_standard.py
-python tools/validate_contracts.py
-python -m unittest discover -s tests -v
-~~~
+## Güvenilir kaynak ve güncel durum
 
-Bu taslak 2.1.2'nin kayıpsız aktarımı veya v0.2'nin onaylanmış devamı değildir. Kaynak kurtarma durumu STATUS.md ve ROADMAP.md içinde izlenir. F-06 güven sınırı çözülmeden Pilot 1 başlatılmaz; iki gerçek pilot tamamlanmadan 1.0/üretime hazır iddiası yapılmaz.
+- Bağlayıcı kurallar: güvenilir `main` veya hedef PR'ın Base SHA sürümündeki `AGENTS.md`, `core/` ve yürürlükteki ADR'ler.
+- Canlı depo durumu: GitHub commit, PR, review, Actions ve Ruleset kayıtları.
+- `STATUS.md`: yalnız `verified_through_main_sha` ile belirtilen commit'e ait tarihli snapshot; canlı durumun yerine geçmez.
+- Açık PR, issue, sohbet özeti ve AI çıktısı tek başına kabul edilmiş karar veya kanıt değildir.
+- Eksik kanıt başarı sayılmaz: sonuç `DOĞRULANAMADI` veya `ORTAM KISITI` olabilir.
+
+## Depoda nereden başlanır?
+
+- `AGENTS.md`: kısa giriş, oturum başlangıcı ve güvenlik sınırları.
+- `core/ANAYASA.md`: bağlayıcı ilkeler ve yetki modeli.
+- `core/PLANCI.md`, `core/DEV.md`, `core/AUDITOR.md`: rol kuralları.
+- `core/RELEASE-OPERATIONS.md`: release, deploy, rollback ve işletim.
+- `decisions/`: ADR karar kayıtları; dosyada yazan onay etiketi tek başına PATRON kararı değildir.
+- `contracts/`, `tools/`, `adapters/`, `tests/`: makine sözleşmeleri, doğrulayıcılar, GitHub/stack adaptörleri ve testler.
+- `platforms/`, `templates/`: platform yönergeleri ve proje başlangıç şablonu.
+- `verification/`: pilot planı ve kabul/smoke testleri.
+- `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`: tarihli durum, gelecek kabul kapıları ve değişiklik geçmişi.
+
+Görev için tüm depoyu okumak gerekmez; önce bu giriş ve ilgili CORE/ADR okunur, sonra yalnız değişiklikle ilgili dosyalara inilir.
+
+## Açık tamamlanma kapıları
+
+1. **F-06:** PR tarafından değiştirilemeyen güvenilir politika kapısını canlı GitHub App, Environment, Ruleset ve negatif testle doğrulamak.
+2. **F-AUDIT-03:** pip-audit runtime bağımlılıklarının hash doğrulamasını gerçek CI'da kanıtlamak.
+3. **Kaynak kurtarma:** 2.1.2 ve v0.2 arşivlerini gerçek kaynaklardan alıp bütünlüklerini doğrulamak veya kapsam dışı bırakılmalarına karar vermek.
+4. **Pilot 1 ve 2:** iki gerçek tüketici projede, farklı teknoloji yığınlarında kurulum ve uçtan uca akışı denemek.
+5. **Release/operations:** sürümleme, update, rollback ve canlı doğrulamayı kanıtlamak.
+
+Bu kapılar tamamlanmadan `1.0.0` veya production-ready iddiası yapılmaz. Ayrıntılı sıra ve kabul ölçütleri [ROADMAP.md](ROADMAP.md) içindedir.
+
+---
+
+**Temel ölçüt:** Bir kontrol ancak gerçek ortamda çalıştığı, ihlali yakaladığı ve sağladığı faydanın getirdiği süreç yükünden fazla olduğu gösterildiğinde tutulur.
